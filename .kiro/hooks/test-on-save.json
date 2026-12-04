@@ -1,0 +1,1 @@
+{"hooks":[{"action":{"command":"npm test","type":"command"},"description":"Runs the gate-core unit + property tests whenever agent edits gate-core source or tests, so a broken gate rule fails loudly in the same turn it is introduced.","matcher":"packages/gate-core/(src|test)/.*\\.js$","name":"Gate-core tests on save","timeout":120,"trigger":"PostFileSave"}],"version":"v1"}
