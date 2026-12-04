@@ -1,0 +1,33 @@
+name: Independent verification
+
+# Third-party overwatch: GitHub's clean runners re-run the full suite from a
+# fresh checkout. No local state, no cached node_modules, no self-grading.
+# The claim "76/76 tests pass" is only true when this workflow is green.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fresh install (gate-core dev deps only)
+        working-directory: packages/gate-core
+        run: npm install --no-audit --no-fund
+      - name: Run full suite with TAP reporter
+        working-directory: packages/gate-core
+        run: node --test --test-reporter=tap test/*.test.js | tee tap-output.txt
+      - name: Assert the claim (76 pass, 0 fail)
+        working-directory: packages/gate-core
+        run: |
+          grep -E "^# tests 76$" tap-output.txt
+          grep -E "^# pass 76$" tap-output.txt
+          grep -E "^# fail 0$" tap-output.txt
+          ! grep -q "^not ok" tap-output.txt
+      - name: Withdrawal Rule scenario check
+        run: npm run verify
