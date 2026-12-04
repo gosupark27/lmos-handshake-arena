@@ -22,11 +22,11 @@ jobs:
       - name: Run full suite with TAP reporter
         working-directory: packages/gate-core
         run: node --test --test-reporter=tap test/*.test.js | tee tap-output.txt
-      - name: Assert the claim (76 pass, 0 fail)
+      - name: Assert the claim (77 pass, 0 fail)
         working-directory: packages/gate-core
         run: |
-          grep -E "^# tests 76$" tap-output.txt
-          grep -E "^# pass 76$" tap-output.txt
+          grep -E "^# tests 77$" tap-output.txt
+          grep -E "^# pass 77$" tap-output.txt
           grep -E "^# fail 0$" tap-output.txt
           ! grep -q "^not ok" tap-output.txt
       - name: Withdrawal Rule scenario check
