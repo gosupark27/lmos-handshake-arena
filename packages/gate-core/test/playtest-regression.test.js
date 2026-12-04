@@ -250,12 +250,15 @@ test('playtest headless: static duo join refuses honestly; walkthrough inverts a
 
   $('walkBtn').onclick();
   assert.equal($('walkthrough').classList.contains('hidden'), false);
-  assert.equal($('walkTitle').textContent, 'Pick your class');
+  assert.equal($('walkTitle').textContent, 'Say it plain');
+  assert.match($('walkExample').textContent, /Lived example/, 'every step carries a lived game example');
+  assert.match($('walkMove').textContent, /Your move/, 'every step names the next best action');
   for (let i = 0; i < 4; i++) $('walkNext').onclick();
-  assert.equal($('walkTitle').textContent, 'The inversion trick');
-  assert.equal($('walkInvertNote').classList.contains('hidden'), false);
-  $('walkNext').onclick();
   assert.match($('walkTitle').textContent, /Nah/);
+  assert.equal($('walkInvertNote').classList.contains('hidden'), false);
+  assert.match($('walkExample').textContent, /Committed changes: 0/);
+  $('walkNext').onclick();
+  assert.equal($('walkTitle').textContent, 'Keep the ledger');
   $('walkNext').onclick();
   assert.equal($('walkthrough').classList.contains('hidden'), true, 'walkthrough closes into the arena');
 });
