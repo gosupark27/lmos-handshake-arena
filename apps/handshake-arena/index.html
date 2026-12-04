@@ -657,11 +657,19 @@ async function poll() {
 }
 async function call(path, body) {
   if (local) return localCall(path, body);
-  const out = await api(path, body);
+  let out;
+  try { out = await api(path, body); }
+  catch { banner('The room could not be reached — it may have expired when the server restarted. Rejoin the arena from the lobby and your next tap will land.'); return { ok: false, reason: 'unreachable' }; }
+  if (out.error) { banner('This room has expired (the server restarted and rooms live in memory). Rejoin the arena from the lobby — the ledger rule still holds: nothing half-committed.'); return { ok: false, reason: out.error }; }
   if (out.state) render(out.state);
   if (out.ok === false) banner(`Refused: ${out.reason}. The gate held.`);
   if (out.alreadyExecuted) banner('Already committed — that act landed once, and the retry changed nothing. Reload and count: still one committed change.');
   if (path === '/api/act' && out.ok && !out.alreadyExecuted) heartsBurst('players');
+  if (path === '/api/sovereign' && body.action === 'pause') banner('⏸ Paused by the Sovereign Operator. The round holds; nothing commits while paused.');
+  if (path === '/api/sovereign' && body.action === 'resume') banner('▶ Resumed. The gate is live again.');
+  if (path === '/api/sovereign' && body.action === 'stop') banner('⏹ Match stopped and sealed exactly once. The ledger keeps every receipt.');
+  if (path === '/api/judge' && out.verdict) banner(`⚖️ Round ${out.verdict.round} judged — verdict sealed in the panel below. Next: Next round.`);
+  if (path === '/api/next' && out.ok) banner(out.finished ? 'Match finished and sealed. You held the gate. We kept the ledger.' : `Round ${out.round} is live. Declare your handshake.`);
   return out;
 }
 function localCall(path, body) {
