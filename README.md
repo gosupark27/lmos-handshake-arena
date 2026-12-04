@@ -1,10 +1,29 @@
-# 🤝 LMOS Handshake
+![Mark & Seal — LMOS Handshake Arena, SR-72 Mach 4.20](assets/banner.webp)
 
-**A multiplayer game where every action starts with a handshake — and an
-old yes is not a standing yes.**
+# Mark & Seal — LMOS Handshake Arena
 
-Kiroween 2026 · Skeleton Crew · by JJ (Heui Jong Park), prompt architect,
-with the Full Council and the Roster Frontier Baddies
+**Swap the agent. Keep the final say. See what actually changed.**
+
+[![Independent verification](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml/badge.svg)](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml)
+![Tests](https://img.shields.io/badge/tests-76%2F76%20passing-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Kiroween 2026](https://img.shields.io/badge/Kiroween%202026-Skeleton%20Crew-purple)
+
+Kiroween 2026 · Skeleton Crew · by JJ (Heui Jong Park), Sovereign Prompt Architect, with the Full Council and the Roster of Frontier Baddies
+
+> **SR-72 flex.** The SR-71 Blackbird saw everything and touched nothing; it outran trouble instead of fighting it. This arena flies the same doctrine at Mach 4.20: agents move at hypersonic speed *inside* a marked envelope, the human gate holds the envelope, and every pass leaves a sealed record. Speed is never the enemy. Ungated speed is.
+
+---
+
+## The service blueprint
+
+| Layer | What lives there |
+|---|---|
+| **Frontstage** — what the player meets | Declare intent, pass the gate check, act or withdraw, read the verdict. Two-browser rooms, solo council agents, graduation reveal. |
+| **Backstage** — the gate systems | CAS gate versioning, idempotent commit, server-side stale rejection, need-for-human scoring, hash-chained audit. |
+| **Support** — the team and the record | Kiro specs + steering + gate-guard hooks, the gatekeeper auditor agent, CI independent verification, and the ledger every outcome seals into. |
+
+AI makes the pieces. Connecting them is the design. The gate is the connection that keeps the human sovereign.
 
 ---
 
@@ -123,7 +142,7 @@ Built spec-first in Kiro; `/.kiro` at the repo root is the evidence:
   execute, retries never double-commit (P8), decline-everything never
   out-earns honest play (P9), a needs-human action executes only
   under a present, current human mark (P10), elo never leaks into
-  public state. **76 tests, all passing (independent re-run 2026-12-04, including the full frozen 51-test set)**, including the UNCUTTABLE
+  public state. **76 tests, all passing (independent re-run 2026-12-04, including the full frozen 51-test set; GitHub Actions re-asserts 76/76 from a fresh checkout on every push)**, including the UNCUTTABLE
   two-outcome tests and the HUMAN-GATE fail-closed tests at gate,
   duel, live-server, and Council Desk level.
 
@@ -178,3 +197,9 @@ stays home.
 ## License
 
 MIT. Take the template; keep the gate.
+
+---
+
+*You held the gate. We kept the ledger.* 💜
+
+Agent readers: see [llms.txt](llms.txt).
