@@ -559,17 +559,23 @@ function scheduleWalk() {
 }
 function openWalk() {
   walkIdx = 0;
-  $('walkthrough').classList.remove('hidden');
+  const w = $('walkthrough');
+  w.style.display = '';
+  if (w.removeAttribute) w.removeAttribute('aria-hidden');
+  w.classList.remove('hidden');
   renderWalk();
   scheduleWalk();
 }
 function closeWalk() {
   clearTimeout(walkTimer);
-  $('walkthrough').classList.add('hidden');
+  const w = $('walkthrough');
+  w.classList.add('hidden');
+  w.style.display = 'none';
+  if (w.setAttribute) w.setAttribute('aria-hidden', 'true');
 }
 $('walkBtn').onclick = openWalk;
-$('walkNext').onclick = walkAdvance;
-$('walkSkip').onclick = closeWalk;
+$('walkNext').onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); clearTimeout(walkTimer); walkAdvance(); };
+$('walkSkip').onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); closeWalk(); };
 $('walkthrough').addEventListener('click', (e) => { if (e.target === $('walkthrough')) closeWalk(); });
 
 async function api(path, body) {
