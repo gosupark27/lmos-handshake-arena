@@ -1,0 +1,1 @@
+{"mcpServers":{"aws-docs":{"args":["-y","@aws/aws-documentation-mcp-server"],"autoApprove":["search_documentation","read_documentation"],"command":"npx","disabled":false},"fetch":{"args":["mcp-server-fetch"],"command":"uvx","disabled":false}}}
