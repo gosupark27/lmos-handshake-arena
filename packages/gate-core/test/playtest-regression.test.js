@@ -332,3 +332,15 @@ test('playtest server: solo still seats a council agent and stats stay honest', 
   const stats = await (await fetch(`${BASE}/api/stats?name=JJ`)).json();
   assert.ok(Number.isInteger(stats.sealedCount));
 });
+
+// JJ playthrough regression 2026-12-04: "Enter the arena" must dismiss
+// the walkthrough. Guards the hidden-class specificity bug and the
+// click wiring so the tutorial can never trap a mouse user again.
+import { readFileSync } from 'node:fs';
+test('walkthrough Enter/Skip dismissal is wired and cannot be overridden', () => {
+  const html = readFileSync(new URL('../../../apps/handshake-arena/index.html', import.meta.url), 'utf8');
+  assert.match(html, /\.walk-overlay\.hidden[^{]*\{[^}]*display:none/);
+  assert.match(html, /walkNext'\)\.onclick = /);
+  assert.match(html, /walkSkip'\)\.onclick = /);
+  assert.match(html, /function closeWalk\(\) \{[^}]*style\.display = 'none'/s);
+});
