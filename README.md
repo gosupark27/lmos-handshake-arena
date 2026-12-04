@@ -11,7 +11,7 @@
 [Play the demo](#-play-no-login) · [The two outcomes](#-the-two-outcomes) · [Architecture](#-architecture) · [Proofs](#-proofs-not-promises) · [Quickstart](#-quickstart) · [FAQ](#-faq)
 
 [![Independent verification](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml/badge.svg)](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml)
-![Tests](https://img.shields.io/badge/tests-76%2F76%20passing-8b5cf6)
+![Tests](https://img.shields.io/badge/tests-77%2F77%20passing-8b5cf6)
 ![License](https://img.shields.io/badge/license-MIT-d4af37)
 ![Kiroween](https://img.shields.io/badge/Kiroween%202026-Skeleton%20Crew-111111)
 ![Agents](https://img.shields.io/badge/agent--readable-llms.txt-8b5cf6)
@@ -84,7 +84,7 @@ flowchart LR
 
 | Proof | Result | How to check |
 |---|---|---|
-| Verification suite | **76/76** passing | `npm test` — or watch [CI](https://github.com/gosupark27/lmos-handshake-arena/actions) re-run it from a fresh checkout |
+| Verification suite | **77/77** passing | `npm test` — or watch [CI](https://github.com/gosupark27/lmos-handshake-arena/actions) re-run it from a fresh checkout |
 | Independent re-run | 76/76 from frozen artifacts (2026-12-04) | A separate verifier, working cold, confirmed the frozen 51-test set inside the 76 |
 | Outcome A | Exactly one commit under forced retry | `npm run verify` |
 | Outcome B | Stale-tab approval refused, zero commits | `npm run verify` |
