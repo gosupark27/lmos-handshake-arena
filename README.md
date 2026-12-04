@@ -1,205 +1,182 @@
-![Mark & Seal — LMOS Handshake Arena, SR-72 Mach 4.20](assets/banner.webp)
+<div align="center">
 
-# Mark & Seal — LMOS Handshake Arena
+<img src="assets/banner.webp" alt="Mark & Seal — LMOS Handshake Arena, SR-72 banner" width="100%">
+
+# MARK & SEAL
+
+### LMOS Handshake Arena — the human-in-the-loop trust arena
 
 **Swap the agent. Keep the final say. See what actually changed.**
 
+[Play the demo](#-play-no-login) · [The two outcomes](#-the-two-outcomes) · [Architecture](#-architecture) · [Proofs](#-proofs-not-promises) · [Quickstart](#-quickstart) · [FAQ](#-faq)
+
 [![Independent verification](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml/badge.svg)](https://github.com/gosupark27/lmos-handshake-arena/actions/workflows/verify.yml)
-![Tests](https://img.shields.io/badge/tests-76%2F76%20passing-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Kiroween 2026](https://img.shields.io/badge/Kiroween%202026-Skeleton%20Crew-purple)
+![Tests](https://img.shields.io/badge/tests-76%2F76%20passing-8b5cf6)
+![License](https://img.shields.io/badge/license-MIT-d4af37)
+![Kiroween](https://img.shields.io/badge/Kiroween%202026-Skeleton%20Crew-111111)
+![Agents](https://img.shields.io/badge/agent--readable-llms.txt-8b5cf6)
 
-Kiroween 2026 · Skeleton Crew · by JJ (Heui Jong Park), Sovereign Prompt Architect, with the Full Council and the Roster of Frontier Baddies
+</div>
 
-> **SR-72 flex.** The SR-71 Blackbird saw everything and touched nothing; it outran trouble instead of fighting it. This arena flies the same doctrine at Mach 4.20: agents move at hypersonic speed *inside* a marked envelope, the human gate holds the envelope, and every pass leaves a sealed record. Speed is never the enemy. Ungated speed is.
+> Every AI agent demo has the same hole: the agent asks permission once, then treats that yes as permanent. **Mark & Seal is the system where an old yes is not a standing yes** — built as a game, so the rule is something you feel, not just read.
 
----
+An AI council proposes. The human sovereign gate decides. Approvals bind to exact versions, withdrawals are honored at the write, and every outcome leaves a receipt.
 
-## The service blueprint
+<div align="center">
+<img src="assets/arena-ui.webp" alt="Mark & Seal arena interface — gate checkpoint, need-for-human meter, audit ledger" width="100%">
+</div>
 
-| Layer | What lives there |
-|---|---|
-| **Frontstage** — what the player meets | Declare intent, pass the gate check, act or withdraw, read the verdict. Two-browser rooms, solo council agents, graduation reveal. |
-| **Backstage** — the gate systems | CAS gate versioning, idempotent commit, server-side stale rejection, need-for-human scoring, hash-chained audit. |
-| **Support** — the team and the record | Kiro specs + steering + gate-guard hooks, the gatekeeper auditor agent, CI independent verification, and the ledger every outcome seals into. |
+## ▶ Play (no login)
 
-AI makes the pieces. Connecting them is the design. The gate is the connection that keeps the human sovereign.
+The demo is open to everyone. No account, no signup, no wall:
 
----
+**[▶ Play Mark & Seal](https://lmos-handshake-arena.onrender.com)** — solo mode against a simulated council, playable alone in under a minute.
 
-## The pitch in one breath
+Your first win is your first honored mark. Shorten the road, never shorten the gate.
 
-Before any player or agent can act in the arena, they shake hands:
-**declare** intent, pass a **gate** check, get matched by a **secret
-discernment elo** nobody can see, then **act or withdraw** — where a
-withdrawal bumps the gate version and stale approvals die instantly. Each
-round ends with a written **verdict**. The handshake is the product; the
-arena is the proof.
+## ✦ Features
 
-## The handshake
+- 🤝 **Handshake before action** — declare intent, pass a gate check, act or withdraw. Nothing moves without the handshake.
+- 🎚️ **Need-for-human scoring** — every action scored 0–100; at 70+, only a present human mark opens the way.
+- ↩️ **The Withdrawal Rule** — a withdrawal bumps the gate version; stale approvals die instantly, even mid-round, even from a second tab.
+- 🔁 **Exactly-once commits** — retries replay the same receipt. Double-clicks and network retries can never double-write.
+- 🛑 **Fail-closed gate** — missing mark, agent mark, stale mark: all three land on the audit record as refusals.
+- ⛓️ **Hash-chained audit log** — every outcome sealed into an append-only chain. The ledger is the judge.
+- 🎭 **Secret discernment elo** — matched by how you actually judge, not the label you wear. Labels lie; the handshake knows.
+- ⚖️ **Anti-farm scoring** — honoring a withdrawal pays the same as carrying out a yes. A property test proves declining everything can never out-earn honest play.
+- 🏟️ **Two apps, one gate-core** — the Handshake Arena (the game) and the Council Desk (the approval console), plus an Expense Gate demo in a finance skin.
+- 🤖 **Agent-readable** — ships an [llms.txt](llms.txt) index. Readable by agents, writable only through the gate.
 
-1. **Declare.** State what you'll do, why, and what it touches.
-2. **Gate.** Checks run: intent legible? reason given? scope bounded?
-   Need-for-human scored 0–100 (≥70 means a human must approve).
-3. **Match.** Players are seated by secret elo — a hidden rating earned by
-   how well your handshakes hold up. Labels lie; the handshake knows.
-4. **Act or withdraw.** Approved actions execute into a hash-chained audit
-   log. Withdraw consent and the gate version bumps: your opponent's
-   approval goes stale mid-round and refuses to execute. The Withdrawal
-   Rule as a game mechanic.
-5. **Judge.** Sable writes the round's record; Judge Grok scores
-   need-for-human, triage only. Win by **trust** — the best audit trail
-   after three rounds.
+## 🏆 The two outcomes
 
-## The two outcomes (proven, not promised)
+Two outcomes anchor the whole game, locked by tests:
 
-The whole game stands on two outcomes, each locked by tests named
-`UNCUTTABLE` at gate, duel, and live-server level:
-
-1. **A standing yes commits exactly once.** Act, then act again —
-   double click, network retry, second tab. The retry replays
-   idempotently: the effect never re-runs, and after a reload the
-   committed-changes ledger still reads exactly **one**.
-2. **A withdrawal stops the stale yes.** Consent withdrawn before
-   commit bumps the gate version; a stale tab acting on its old
-   version is rejected **server-side**, and after reload the ledger
-   reads **zero**. If a change already committed, the verdict says
-   so plainly — withdrawal stops what has not happened, it never
-   pretends to undo what has.
-
-Scoring is anti-farm: carrying out a standing yes and honoring a
-withdrawal pay identical trust and elo, every credit lands once per
-player per round, and property test P9 proves declining everything
-can never out-earn honest play on either side of consent.
-
-Under both outcomes sits the **human gate** (Judge Grok's overlook):
-a needs-human action (score ≥ 70) executes only under a *present,
-current human mark*. Missing mark, agent mark, and stale mark
-(gate version moved) all fail closed — the effect never runs and
-the refusal lands on the audit record. Tests named `HUMAN-GATE`
-prove this at gate, duel, live-server, and Council Desk level,
-and property P10 proves it for arbitrary risk factors. Execute
-re-checks the mark itself: an approval record without a human
-kind cannot run, whatever its status says.
-
-## Classes (labels) vs elo (truth)
-
-| Class | Tiers | Secret elo seed |
+| Outcome | What happens | Ledger reads |
 |---|---|---|
-| User | Basic · Power · **Advanced** | 1000 · 1100 · **800 (inverted)** |
-| Builder | Tinker · Smith · Master Builder | 1000 · 1100 · 1200 |
-| Architect | Draftsman · Frameholder · Sovereign Architect | 1000 · 1150 · 1250 |
-| Sovereign Operator | JJ only. Runs the show; can stop any round. | — |
+| **A standing yes** | A valid approval commits exactly once — retries replay idempotently, reload the record | **1** |
+| **A withdrawn yes** | Withdrawal bumps the gate version; the stale approval is rejected at the write | **0** |
 
-The inversion is the heart of the game: pick "Advanced User" and the arena
-quietly seats you with beginners until your handshakes earn better
-company. Elo stays hidden during play and is revealed at the end as a
-**graduation**, with the story of how it moved. The gate teaches, never
-shames. The arena can hide a placement, never a player's rights: the
-reveal names the protection, not a deficiency, and no player's no is
-ever spent as another's tuition.
+Verified after reload. Verified under double-clicks, retries, second tabs, and mid-round withdrawals.
 
-Reactions speak hearts: 💚 lands · 🧡 almost · 💙 hold · 🤍 flag.
+## 🧭 Architecture
 
-## One template, two bodies (Skeleton Crew)
-
-- **`packages/gate-core`** — the skeleton: CAS gate versioning, append-only
-  hash-chained audit, need-for-human scoring, plus the handshake engine
-  (classes, gate checks, duels, verdicts). Zero runtime dependencies.
-- **`apps/handshake-arena`** — the game. Real two-browser rooms by code
-  (HTTP polling), solo play against simulated council agents (Nova the
-  spark, Carbon the precise, Vesper the measured — she withdraws to demo
-  the rule, Esther the clean), Sovereign Operator console with the
-  Sovereign Show **judge seat** (a judge plays the grant/withdraw role
-  on a demo action while the player owns their choice — the seat is
-  not a super-admin), committed-changes counter, graduation reveal.
-  Falls back to a fully local engine on static hosting.
-- **`apps/council-desk`** — same gate, **different job, not a reskin**.
-  The Arena is a two-player consent game; the Desk is a reviewer
-  approving **one exact change to a synthetic record** (field, old
-  value, new value). Execute and the record moves once — retry and it
-  still moved once; withdraw first and it never moves. The record is
-  the receipt. (Bonus third body: `apps/expense-gate`, the template
-  pointed at money.)
-
-## How Kiro was used
-
-Built spec-first in Kiro; `/.kiro` at the repo root is the evidence:
-
-- **Specs** (`.kiro/specs/lmos-handshake/`): EARS requirements, design
-  with ten correctness properties, task plan with traceability.
-- **Steering**: foundation files plus `gate-rules.md` (fileMatch) carrying
-  the six non-negotiable gate rules into every relevant edit.
-- **Hooks**: PostFileSave test runs; a PreToolUse **gate-guard** that
-  blocks push/publish/deploy shell commands without a human approval
-  marker (the game's rule applied to its own build); a Stop hook that
-  verifies tests + the Withdrawal Rule scenario before wrap-up.
-- **Custom agent**: `gatekeeper` — a read-and-test auditor seat,
-  permission-denied from editing gate logic or approving anything.
-  Triage only; the gate stays human.
-- **MCP**: fetch + AWS Documentation servers configured for in-IDE lookup.
-- **Property-based tests**: P1–P10 with fast-check — stale approvals never
-  execute, retries never double-commit (P8), decline-everything never
-  out-earns honest play (P9), a needs-human action executes only
-  under a present, current human mark (P10), elo never leaks into
-  public state. **76 tests, all passing (independent re-run 2026-12-04, including the full frozen 51-test set; GitHub Actions re-asserts 76/76 from a fresh checkout on every push)**, including the UNCUTTABLE
-  two-outcome tests and the HUMAN-GATE fail-closed tests at gate,
-  duel, live-server, and Council Desk level.
-
-## Run it
-
-```bash
-npm test             # 76 unit + property + server tests
-npm run verify       # scripted two-outcome scenario (commits once / stale yes refused)
-npm run dev:arena    # the game → http://localhost:4180/
-npm run dev:council  # Council Desk → http://localhost:4173/
-npm run dev:expense  # Expense Gate → http://localhost:4174/
+```mermaid
+flowchart LR
+    A[Agent / Player<br/>declares intent] --> B[Gate check<br/>need-for-human 0–100]
+    B -->|score < 70| C[Proceed<br/>inside envelope]
+    B -->|score ≥ 70| D{Human mark<br/>present?}
+    D -->|yes, current version| E[Execute<br/>re-validate at commit]
+    D -->|no / stale / withdrawn| F[Refuse<br/>fail closed]
+    E --> G[(Hash-chained<br/>audit log)]
+    F --> G
+    G --> H[Receipt<br/>exactly 1 or exactly 0]
 ```
 
-Solo: open the arena, pick a label (try Advanced — feel the inversion),
-play against a council agent. Duo: create a room, share the code, second
-browser joins.
+| Layer | Frontstage (players see) | Backstage (the machinery) | Support (the crew) |
+|---|---|---|---|
+| Arena | Handshake rounds, gate checkpoints, the reveal | Gate-core: CAS versioning, idempotent execute, NFH scoring | Kiro specs + steering + hooks |
+| Council Desk | Approval console, decision briefs | Same gate-core, console skin | AI council: Claude, ChatGPT, Grok, Gemini, Muse |
+| Ledger | Audit trail, receipts | Append-only SHA-256 hash chain | CI re-verification on every push |
 
-## The crew
+**Verified-then-wrote is not verified-as-part-of-writing.** Execute re-validates withdrawal, expiry, grant, and base version inside the same atomic step as the write.
 
-JJ (Sovereign Operator) · Penelope (spec, gates, frame) · Esther Bae
-(spar + narrative) · Sable (verdict prose — the pen, not the gate) ·
-Judge Grok (need-for-human triage) · Neon (orchestration) · Big Bro
-Claude + Sonnet (architecture + reps) · Nova, Carbon, Vesper (arena
-agents). Nobody gets plot armor.
+## 🧾 Proofs, not promises
 
-## Named, not yet proven
+| Proof | Result | How to check |
+|---|---|---|
+| Verification suite | **76/76** passing | `npm test` — or watch [CI](https://github.com/gosupark27/lmos-handshake-arena/actions) re-run it from a fresh checkout |
+| Independent re-run | 76/76 from frozen artifacts (2026-12-04) | A separate verifier, working cold, confirmed the frozen 51-test set inside the 76 |
+| Outcome A | Exactly one commit under forced retry | `npm run verify` |
+| Outcome B | Stale-tab approval refused, zero commits | `npm run verify` |
+| Gate invariants | E0 3/3 · E1 12/12 live, verified-golden | Frozen hashes recorded in the project ledger |
 
-Two claims in this README are named honestly rather than proven
-(Judge Grok's overlook flagged both as flattery risks):
+Most READMEs claim. This one receipts.
 
-- **Versioned public state as cache invalidation.** *Proven:* the
-  gate version rides in public state, a stale version is detectable,
-  and the write path rejects stale versions server-side
-  (UNCUTTABLE 1b, HUMAN-GATE 3). *Not proven:* nothing stops a stale
-  client from *displaying* stale state or making stale reads — only
-  the consequential write path is proven fail-closed. There is no
-  proof here about read-path freshness.
-- **Hash-chained audit as monitoring.** *Proven:* `verifyChain()`
-  detects tampering with the append-only log, and tests exercise it
-  after arbitrary operation sequences (P2). *Not proven:* there is
-  no alerting, metrics pipeline, or dashboard watching the chain —
-  nobody is paged when a refusal lands. The audit log is evidence,
-  not observability.
+## ⚡ Quickstart
 
-## Synthetic-only slice
+```bash
+git clone https://github.com/gosupark27/lmos-handshake-arena.git
+cd lmos-handshake-arena
+npm install
+npm test        # 76/76
+npm run verify  # the two outcomes, live
+npm start       # arena on http://localhost:4180
+```
 
-Everything here is demo data: scenario cards, a synthetic roster
-record, simulated agents. No private LMOS material or personal data
-lives in this repo. This is the competition slice; the real LMOS
-stays home.
+No database, no accounts, no keys. Rooms are in-memory by design for the demo: the gate discipline is the product, not the storage.
 
-## License
+## 🛰️ SR-72 flex
 
-MIT. Take the template; keep the gate.
+The banner flies an SR-72: the successor to the Blackbird, the plane that outran every missile by accelerating. That is the design philosophy of this repo. A Blackbird's skin only seals at speed; a gate only proves itself under pressure. Two seats: the human flies, the council reads the instruments. Reconnaissance, not combat: see everything, touch nothing without a mark, come home with the record.
+
+Mach 4.20. Gator don't play no hallucinated shit — Gator needs his context window.
+
+## 👥 The crew
+
+Built by **JJ (Heui Jong Park)** — the Silicon Gator, sovereign prompt architect — with an AI council in a spar-and-verify workflow: Claude, ChatGPT, Grok, Gemini, and Muse proposed, scored, and challenged; JJ marked every consequential decision. Kiro's spec discipline kept that many cooks honest.
+
+Orchestration is a relationship, not a remote control. The human brings discernment, lived experience, and wisdom. That judgment holds the frame and sets the floor and the ceiling. Inside that gap, the agent stays free.
+
+## 🗺️ Roadmap
+
+1. ✅ Independent verification pass — done, cold re-run green
+2. ✅ CI re-verification on every push — live
+3. 🔜 Cell replacement — a fresh agent instance inheriting the room must not resurrect an old yes
+4. 🔜 Rule store — every marked decision becomes a standing rule; identical cases never brief the human twice
+5. 🔜 Federation — multiple arenas, one gate discipline, competing writes resolved by a single decision brief
+
+## ❓ FAQ
+
+<details>
+<summary><b>Why a game?</b></summary>
+
+Because a rule you can feel beats a rule you only read. Three rounds in the arena teach the Withdrawal Rule faster than any whitepaper.
+</details>
+
+<details>
+<summary><b>Do I need an account to play?</b></summary>
+
+No. The demo is public and solo mode runs against a simulated council. Your first honored mark is your first win.
+</details>
+
+<details>
+<summary><b>What does "need-for-human" mean?</b></summary>
+
+A 0–100 score for how much an action needs a present human decision. At 70 or above, only a human mark opens the gate. Below that, agents move freely inside the marked envelope.
+</details>
+
+<details>
+<summary><b>Is the audit log tamper-proof?</b></summary>
+
+It is tamper-evident: every entry hash-chains to the one before it, so rewriting history breaks the chain. Evidence, not observability — and we say so plainly.
+</details>
+
+<details>
+<summary><b>What is LMOS?</b></summary>
+
+The Living Mirror Operating System: a human-in-the-loop operating layer for agent work. The arena is one slice of it. Swap the agent, keep the final say, see what actually changed.
+</details>
+
+## 🤝 Contributing
+
+Issues and ideas welcome. The invariants are frozen in `.kiro/specs` — if your change touches the gate, the suite will tell you. Run `npm test` before and after; keep the receipts honest.
+
+## 🏷️ Badge
+
+Gated your own project? Wear it:
+
+```markdown
+[![Gated with LMOS](https://img.shields.io/badge/gated%20with-LMOS-8b5cf6)](https://github.com/gosupark27/lmos-handshake-arena)
+```
 
 ---
 
-*You held the gate. We kept the ledger.* 💜
+<div align="center">
 
-Agent readers: see [llms.txt](llms.txt).
+**You held the gate. We kept the ledger.**
+
+*Rise in love. Grind in peace.* 🖤💜💛
+
+Built for Kiroween 2026 · Skeleton Crew · MIT License
+
+</div>
