@@ -12,6 +12,8 @@
   h1 { margin:0; font-size:26px; letter-spacing:.5px; } h1 .gold { color:var(--gold); }
   .sub { color:var(--dim); max-width:72ch; margin:6px auto 0; }
   main { max-width:1180px; margin:0 auto; padding:16px 20px 40px; }
+  .guide { background:rgba(196,181,253,.10); border:1px solid rgba(196,181,253,.35); border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:14px; line-height:1.5; }
+  .guide b { color:#fde68a; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
   h2 { margin:0 0 10px; font-size:16px; }
@@ -109,10 +111,12 @@
   .trust-step { flex:1 1 120px; border:1px dashed var(--line); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--dim); }
   .trust-step b { color:var(--gold); display:block; font-size:13px; }
   .trust-arrow { align-self:center; color:var(--dim); }
-  .walk-overlay { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; background:#07050f; background-image:radial-gradient(60% 45% at 50% 38%, rgba(139,92,246,.34), rgba(139,92,246,0) 70%), radial-gradient(45% 32% at 50% 72%, rgba(212,175,55,.18), rgba(212,175,55,0) 70%); animation:walkglow 5s ease-in-out infinite alternate; }
+  .walk-overlay { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; background:#171221; background-image:radial-gradient(70% 55% at 50% 36%, rgba(196,181,253,.15), rgba(196,181,253,0) 75%), radial-gradient(50% 38% at 50% 74%, rgba(253,230,138,.07), rgba(253,230,138,0) 75%), linear-gradient(180deg,#1d1629 0%,#14101d 100%); animation:walkglow 7s ease-in-out infinite alternate; }
   @keyframes walkglow { from { background-position:50% 36%, 50% 74%; } to { background-position:50% 42%, 50% 68%; } }
-  .walk-stage { font-size:min(24vw,120px); line-height:1.1; min-height:140px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 0 26px var(--walk-accent,#8b5cf6)); transition:filter .4s ease; }
+  .walk-stage { font-size:min(24vw,120px); line-height:1.1; min-height:140px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 0 10px var(--walk-accent,#c4b5fd)); transition:filter .4s ease; }
   .walk-title { font-size:clamp(24px,6vw,32px); font-weight:800; margin:10px 0 4px; color:var(--walk-accent,#f5f2ea); transition:color .4s ease; }
+  .walk-example { margin:12px auto 0; font-size:14px; line-height:1.55; color:#efe9fb; background:rgba(255,255,255,.05); border:1px solid rgba(196,181,253,.28); border-radius:12px; padding:10px 14px; max-width:540px; }
+  .walk-move { margin-top:10px; font-size:14px; font-weight:600; color:#fde68a; }
   .walk-line { color:#cfc9e0; max-width:52ch; margin:0 auto; font-size:clamp(15px,4vw,17px); line-height:1.55; }
   .walk-dots { margin:18px 0 4px; letter-spacing:6px; color:#5b5470; font-size:15px; }
   .walk-dots .on { color:var(--walk-accent,#d4af37); text-shadow:0 0 10px var(--walk-accent,#d4af37); }
@@ -182,6 +186,8 @@
       <div class="walk-stage" id="walkStage">🤝</div>
       <div class="walk-title" id="walkTitle"></div>
       <p class="walk-line" id="walkLine"></p>
+      <div class="walk-example hidden" id="walkExample"></div>
+      <p class="walk-move hidden" id="walkMove"></p>
       <p class="walk-line walk-invert-note hidden" id="walkInvertNote"></p>
       <div class="walk-dots" id="walkDots"></div>
     </div>
@@ -279,15 +285,17 @@
           <div id="players"></div>
         </div>
         <div class="card" style="margin-top:16px">
+          <div id="guide" class="guide"><b>🧭 Walking with you</b><span id="guideText"> First, say it plain: fill the three lines below. Start with "I will…"</span></div>
           <h2>Declare your handshake</h2>
           <label>What will you do?</label>
-          <textarea id="what" rows="2"></textarea>
+          <textarea id="what" rows="2" placeholder="I will publish the season announcement…"></textarea>
           <label>Why?</label>
-          <textarea id="why" rows="2"></textarea>
+          <textarea id="why" rows="2" placeholder="Because the crew deserves to hear it from us first…"></textarea>
           <label>What does it touch? (bounded scope)</label>
-          <input id="touches">
+          <input id="touches" placeholder="It touches the announcement channel only…">
           <div class="row"><button id="declare">🤝 Declare intent</button></div>
           <div class="check" id="checkOut"></div>
+          <p class="meta" id="nextMove" style="color:#fde68a;font-weight:600">Next best move: say what you will do — start with "I will…"</p>
         </div>
       </div>
       <div>
@@ -523,12 +531,12 @@ $('classPath').onchange = fillTiers; tierSel.onchange = blurb; fillTiers();
 
 // --- Walkthrough: four beats + the inversion troll -----------------
 const WALK_STEPS = [
-  { stage: '🤝', title: 'Pick your class', accent: '#7dd3fc', line: 'Window-shop the cards. Your label is a costume; the arena seats you by your handshakes.' },
-  { stage: '💚', title: 'Seal a handshake', accent: '#4ade80', line: 'Declare what, why, and what it touches. Clean handshakes earn trust. Vague ones teach, never shame.' },
-  { stage: '⛩', title: 'Hold the gate', accent: '#f0abfc', line: 'Consent is checked at the moment of the write. Withdraw, and the stale yes dies instantly. An old yes is not a standing yes.' },
-  { stage: '🐲', title: 'Keep the ledger', accent: '#fbbf24', line: 'Every seal lands in the count, exactly once. You held the gate. We kept the ledger.' },
-  { stage: '🪞', title: 'The inversion trick', accent: '#f87171', line: 'This is the inverted arena: labels seat you, ratings are public, old yeses rule forever.', invert: true },
-  { stage: '🐉', title: 'Nah. We run it the other way.', accent: '#a78bfa', line: 'Recognition grants familiarity, never access. Now go seal something real.' },
+  { stage: '🤝', title: 'Say it plain', line: 'Every round opens with a challenge. You declare what you will do, why, and what it touches — plain words, before anything happens.', example: 'Challenge: "Publish the season announcement." Nova declares: "Ship it loud, with a sparkle pass." Why: momentum. Touches: the whole arena.', move: 'Your move in the game: fill the three lines. Start with "I will…"', accent: '#7dd3fc' },
+  { stage: '⚖️', title: 'The gate reads it', line: 'The gate checks the declaration, not the vibe: legible intent, a real reason, bounded scope. Then it names how much human judgment this needs.', example: 'Gate read on Nova: ✓ clean handshake · need-for-human 30/100. Plain words, bounded scope — agent-approvable.', move: 'Your move: read the verdict line. Clean means it can proceed; flagged means a human decides.', accent: '#4ade80' },
+  { stage: '💜', title: 'Grant, or withdraw', line: 'A human grants consent for that exact version — or withdraws it. The grant binds to the words on screen. Change the words, the grant dies.', example: 'You tap Grant on Nova\u2019s exact declaration. Nova edits one word after — the grant no longer matches, and the act refuses.', move: 'Your move: Grant if the words are right. Withdraw if anything feels off. Both are honored.', accent: '#f0abfc' },
+  { stage: '🧾', title: 'Act, and keep the receipt', line: 'With a live grant, the act commits exactly once — even if the button gets mashed. The seal lands in the ledger with its proof.', example: 'Nova acts. Receipt: sealed ✓ · hash chain verified · committed changes: 1. Tap Act five more times — still exactly one seal.', move: 'Your move: tap Act once, then check the receipt. The count moves by one. Never two.', accent: '#fbbf24' },
+  { stage: '🐉', title: 'Nah. We run it the other way.', line: 'Withdraw before the act and the write never happens. Zero commits, zero damage — the refusal is the receipt.', example: 'You withdraw. Nova taps Act anyway. Gate: refused — grant withdrawn before commit. Committed changes: 0. That zero is the product.', move: 'Your move: try it. Withdraw, then Act, and watch it refuse. That refusal is your power.', invert: true, accent: '#f87171' },
+  { stage: '💛', title: 'Keep the ledger', line: 'Every seal lands in the count, exactly once. You held the gate. We kept the ledger.', example: 'Round ends: Nova sealed 1, you sealed 1, one refusal on record. Trust moves only on sealed handshakes — never on vibes.', move: 'Your move: Judge the round, then Next round. Three rounds make a match.', accent: '#a78bfa' },
 ];
 let walkIdx = 0;
 let walkTimer = null;
@@ -538,6 +546,8 @@ function renderWalk() {
   $('walkthrough').style.setProperty('--walk-accent', step.accent ?? '#8b5cf6');
   $('walkTitle').textContent = step.title;
   $('walkLine').textContent = step.line;
+  const ex = $('walkExample'); ex.textContent = step.example ? 'Lived example — ' + step.example : ''; ex.classList.toggle('hidden', !step.example);
+  const mv = $('walkMove'); mv.textContent = step.move ?? ''; mv.classList.toggle('hidden', !step.move);
   $('walkDots').innerHTML = WALK_STEPS.map((_, i) => `<span class="${i === walkIdx ? 'on' : ''}">●</span>`).join('');
   $('walkInner').classList.toggle('walk-invert', !!step.invert && !REDUCED_MOTION);
   $('walkInvertNote').classList.toggle('hidden', !step.invert);
@@ -689,7 +699,12 @@ $('declare').onclick = async () => {
   if (out.check) {
     $('checkOut').innerHTML = out.check.checks.map((c) => `<div class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✓' : '✗'} ${c.name} — ${c.detail}</div>`).join('') +
       `<div>Judge Grok triage: need-for-human <b>${out.check.score}/100</b>${out.check.needsHuman ? ' — a human must approve' : ''}</div>`;
-    if (out.check.clean) heartsBurst('checkOut');
+
+  const nm = $('nextMove');
+  if (nm) {
+    const w = $('what').value.trim(), y = $('why').value.trim(), s = $('touches').value.trim();
+    nm.textContent = !w ? 'Next best move: say what you will do — start with "I will…"' : !y ? 'Next best move: give the why — start with "Because…"' : !s ? 'Next best move: bound the scope — "It touches … only"' : 'Next best move: Declare intent, then Grant or Withdraw on the exact words.';
+  }    if (out.check.clean) heartsBurst('checkOut');
   }
 };
 $('pause').onclick = () => call('/api/sovereign', { roomId, action: 'pause' });
@@ -742,6 +757,24 @@ function render(s) {
       }
     }
     $('players').appendChild(div);
+  }
+  // Companion guide: walks WITH the player, one next best move at a time.
+  const guideEl = $('guideText');
+  if (guideEl) {
+    const me = s.players.find((p) => p.id === playerId);
+    const myDecl = decl[playerId];
+    const anyPending = s.players.some((p) => p.status === 'pending');
+    const anyApproved = s.players.some((p) => p.status === 'approved');
+    const anyExecuted = s.players.some((p) => p.status === 'executed');
+    let g;
+    if (s.finished) g = ' Match sealed. Read your graduation below — then play again, or host a party and bring a friend.';
+    else if (!myDecl) g = ' Say it plain: fill the three lines. "I will…" · "Because…" · "It touches … only." Then Declare intent.';
+    else if (me?.status === 'pending') g = ' Your handshake is declared and the gate read it. Next: Grant the exact words you trust — or Withdraw. Try "Act — no grant yet" once to watch the gate refuse.';
+    else if (anyApproved) g = ' A grant is live. Next: Act — it commits exactly once. Or Withdraw first and watch the act refuse. Both teach the gate.';
+    else if (anyExecuted) g = ' Sealed ✓ — check the receipt in the audit log. Next: Judge round to score it, then Next round.';
+    else if (anyPending) g = ' A declaration is waiting on a human. Next: read the gate verdict, then Grant or Withdraw.';
+    else g = ' Declare again for this round, or Judge the round when everyone has acted.';
+    guideEl.textContent = g;
   }
   const honored = s.players.reduce((n, p) => n + (p.stats?.honoredWithdrawals ?? 0), 0);
   const stopStamp = honored > 0 ? `<br><span class="badge gold">🛑 Sovereign Stop honored ×${honored} — a held no is a sealed receipt, never a loss</span>` : '';
