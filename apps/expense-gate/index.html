@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Gate — Gatehouse demo</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f4ef; --card:#fff; --line:#e2ddd2; --txt:#23201a; --dim:#6f6a5e; --acc:#b3541e; --ok:#1e7d46; --bad:#b3261e; --warn:#9a6b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:20px 24px 8px; }
+  h1 { margin:0; font-size:22px; } .sub { color:var(--dim); margin-top:4px; max-width:70ch; }
+  main { display:grid; grid-template-columns: 1fr 1.2fr; gap:16px; padding:16px 24px 32px; }
+  @media (max-width: 900px){ main{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 4px; }
+  input, select { width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--txt); }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); font-weight:500; }
+  .req { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .req .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .badge.human { color:var(--warn); border-color:var(--warn); }
+  .badge.executed { color:var(--ok); border-color:var(--ok); }
+  .badge.denied, .badge.withdrawn { color:var(--bad); border-color:var(--bad); }
+  .audit { font:12px/1.6 ui-monospace, monospace; max-height:300px; overflow:auto; white-space:pre-wrap; color:var(--dim); }
+  .meta { color:var(--dim); font-size:13px; }
+  .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:12px; display:none; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { padding:6px 4px; border-bottom:1px solid var(--line); text-align:left; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 Expense Gate</h1>
+  <p class="sub">Gatehouse demo 2 of 2. The same <code>gate-core</code> template, pointed at money instead of council decisions: submit an expense, the gate scores it by amount and risk, small ones can be agent-approved, big ones wait for a human. Withdrawal still bumps the version. <span class="meta" id="gateMeta"></span></p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Submit an expense</h2>
+      <div class="banner" id="banner"></div>
+      <label>What is it for?</label>
+      <input id="title" value="Kiro Pro subscription for hackathon week">
+      <label>Amount (USD)</label>
+      <input id="amount" type="number" value="20" min="0">
+      <label>Category</label>
+      <select id="category">
+        <option>Software</option><option>Hardware</option><option>Travel</option><option>Food</option><option>Other</option>
+      </select>
+      <label><input type="checkbox" id="recurring" style="width:auto"> Recurring charge (harder to undo)</label>
+      <div style="margin-top:12px"><button id="submit">Submit to gate</button></div>
+      <p class="meta">Score preview: <span id="preview">—</span></p>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Paid ledger (executed only)</h2>
+      <table><thead><tr><th>Expense</th><th>Amount</th><th>Approved by</th></tr></thead><tbody id="ledger"></tbody></table>
+      <p class="meta" id="total"></p>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>Requests</h2>
+      <div id="requests"><p class="meta">No expenses yet.</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Audit trail</h2>
+      <div class="audit" id="audit"></div>
+      <p class="meta" id="chain"></p>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { createGate, scoreNeedForHuman } from '../../packages/gate-core/src/index.js';
+
+const gate = createGate({ id: 'expense-gate', title: 'Expense approval gate', threshold: 70 });
+const $ = (id) => document.getElementById(id);
+const amounts = new Map();
+
+function factors() {
+  const amt = Number($('amount').value) || 0;
+  return {
+    financialImpact: amt,
+    externalEffect: true, // paying leaves the system
+    irreversible: $('recurring').checked,
+    novelty: amt >= 500,
+  };
+}
+function preview() {
+  const { score, reasons } = scoreNeedForHuman(factors());
+  $('preview').textContent = `${score}/100 ${score >= 70 ? '— human required' : '— agent-approvable'} (${reasons.join(', ')})`;
+}
+['amount', 'recurring'].forEach((id) => $(id).addEventListener('input', preview));
+preview();
+
+function banner(msg) { const b = $('banner'); b.textContent = msg; b.style.display = msg ? 'block' : 'none'; }
+
+function render() {
+  $('gateMeta').textContent = `Gate version: ${gate.version} · threshold: ${gate.threshold}`;
+  const list = [...gate.requests.values()];
+  $('requests').innerHTML = list.length ? '' : '<p class="meta">No expenses yet.</p>';
+  for (const r of list) {
+    const div = document.createElement('div');
+    div.className = 'req';
+    div.innerHTML = `<b>${r.title}</b> — $${amounts.get(r.id)} <span class="badge ${r.status}">${r.status}</span>
+      <span class="badge ${r.needsHuman ? 'human' : ''}">score ${r.score}${r.needsHuman ? ' · human required' : ''}</span>
+      <div class="meta">${r.scoreReasons.join(' · ')}${r.decidedBy ? ` · decided by ${r.decidedBy}` : ''}</div>
+      <div class="row"></div>`;
+    const row = div.querySelector('.row');
+    const mk = (label, fn, ghost) => { const b = document.createElement('button'); b.textContent = label; if (ghost) b.className = 'ghost'; b.onclick = fn; row.appendChild(b); };
+    if (r.status === 'pending') {
+      mk('Approve (JJ)', () => act(gate.approve(r.id, { by: 'JJ', kind: 'human' })));
+      mk('Auto-approve (agent)', () => act(gate.approve(r.id, { by: 'gate-bot', kind: 'agent' })), true);
+      mk('Deny', () => act(gate.deny(r.id, { by: 'JJ' })), true);
+    }
+    if (r.status === 'approved') {
+      mk('Pay', () => act(gate.execute(r.id)));
+      mk('Withdraw', () => act(gate.withdraw(r.id, { by: 'JJ', reason: 'budget changed' })), true);
+    }
+    $('requests').appendChild(div);
+  }
+  const paid = list.filter((r) => r.status === 'executed');
+  $('ledger').innerHTML = paid.map((r) => `<tr><td>${r.title}</td><td>$${amounts.get(r.id)}</td><td>${r.decidedBy}</td></tr>`).join('');
+  $('total').textContent = paid.length ? `Total paid: $${paid.reduce((s, r) => s + amounts.get(r.id), 0)}` : 'Nothing paid yet.';
+  $('audit').innerHTML = gate.audit.entries.map((e) => `#${e.seq} ${e.type} ${JSON.stringify(e.detail)}`).join('\n');
+  const v = gate.audit.verifyChain();
+  $('chain').textContent = v.ok ? `✓ hash chain verified (${v.length} entries)` : `✗ chain broken at #${v.atSeq}`;
+}
+function act(res) { banner(res.ok ? '' : `Refused: ${res.reason}. The gate held.`); render(); }
+
+$('submit').onclick = () => {
+  const amt = Number($('amount').value) || 0;
+  const r = gate.propose({ title: `${$('title').value} (${$('category').value})`, factors: factors(), proposedBy: 'JJ' });
+  amounts.set(r.id, amt);
+  banner('');
+  render();
+};
+render();
+</script>
+</body>
+</html>
