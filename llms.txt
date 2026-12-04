@@ -1,0 +1,22 @@
+# Mark & Seal — LMOS Handshake Arena
+
+> A human-in-the-loop trust arena built with Kiro for Kiroween 2026 (Skeleton Crew). An AI council proposes; the human sovereign gate decides. Approvals bind to exact versions, withdrawals are honored at the write, and every outcome leaves a receipt. Mark is the decision. Seal is the record.
+
+## What this is
+- A multiplayer consent game proving two outcomes: a standing yes commits exactly once (idempotent retry), and a withdrawal stops the stale yes (server-side version rejection).
+- A human gate: needs-human actions (score >= 70) execute only under a present, current human mark; missing, agent, or stale marks fail closed.
+- Three bodies on one gate template: Handshake Arena (game), Council Desk (exact-change reviewer), Expense Gate (money).
+
+## Verification
+- 76/76 tests pass, independently re-run 2026-12-04 from frozen artifacts (including the frozen 51-test set); GitHub Actions re-runs the suite from a fresh checkout on every push and asserts 76 pass / 0 fail.
+- Named not proven: read-path freshness; audit log is evidence, not observability.
+
+## Key files
+- README.md — full story, classes vs secret elo, Kiro usage
+- packages/gate-core — CAS gate versioning, hash-chained audit, need-for-human scoring, handshake engine, property tests P1-P10
+- apps/handshake-arena — the game (two-browser rooms, solo vs council agents)
+- apps/council-desk — exact-change approval desk
+- .kiro/ — specs, steering (gate-rules), hooks (gate-guard), gatekeeper agent
+
+## License
+MIT. Take the template; keep the gate.
