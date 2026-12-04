@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMOS Handshake — Arena</title>
+<style>
+  :root { color-scheme: dark; --bg:#100d1a; --card:#1b1730; --line:#38315c; --txt:#f0ecfa; --dim:#aaa3cf; --acc:#9a7bff; --gold:#e8c15a; --ok:#4cc38a; --bad:#e5534b; --warn:#e3b341; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:radial-gradient(1200px 600px at 50% -10%, #2a2150, var(--bg)); color:var(--txt); }
+  header { padding:22px 24px 4px; text-align:center; }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; } h1 .gold { color:var(--gold); }
+  .sub { color:var(--dim); max-width:72ch; margin:6px auto 0; }
+  main { max-width:1180px; margin:0 auto; padding:16px 20px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+  h2 { margin:0 0 10px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); background:#141126; color:var(--txt); }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); font-weight:500; }
+  button.gold { background:var(--gold); color:#241a00; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .badge.gold { color:var(--gold); border-color:var(--gold); }
+  .badge.executed { color:var(--ok); border-color:var(--ok); }
+  .badge.withdrawn, .badge.denied { color:var(--bad); border-color:var(--bad); }
+  .player { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .player.you { border-color:var(--acc); }
+  .hearts button { font-size:17px; padding:4px 10px; }
+  .verdict { border-left:3px solid var(--gold); padding:8px 12px; margin:10px 0; background:#221c3d; border-radius:0 10px 10px 0; }
+  .audit { font:12px/1.6 ui-monospace, monospace; max-height:300px; overflow:auto; white-space:pre-wrap; color:var(--dim); }
+  .meta { color:var(--dim); font-size:13px; }
+  .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:12px; display:none; }
+  .scenario { text-align:center; padding:14px; border:1px dashed var(--gold); border-radius:12px; margin-bottom:16px; }
+  .scenario b { color:var(--gold); font-size:18px; }
+  .check { font-size:13px; } .check .ok { color:var(--ok); } .check .no { color:var(--bad); }
+  .hidden { display:none; }
+  .grad { border:1px solid var(--gold); background:#2a2113; border-radius:12px; padding:16px; }
+  .sealed-hero { text-align:center; padding:26px 16px 20px; margin-bottom:16px; border:1px solid var(--line); border-radius:14px; background:radial-gradient(600px 220px at 50% 0%, #33245f, #17122c); }
+  .sealed-num { font-size:56px; font-weight:800; letter-spacing:1px; color:#b9a5ff; line-height:1; font-variant-numeric:tabular-nums; }
+  .sealed-line { font-size:17px; margin-top:8px; }
+  .sealed-line b { color:var(--gold); }
+  .welcome-back { margin-top:10px; color:var(--dim); font-size:14px; }
+  .your-sealed { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .your-sealed .num { font-size:30px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums; }
+  .praise { font-size:15px; font-weight:700; color:#f0a08a; letter-spacing:.4px; }
+  .end-hero { text-align:center; padding:22px 16px; margin-bottom:14px; border:1px solid var(--gold); border-radius:14px; background:radial-gradient(600px 220px at 50% 0%, #3a2c12, #1d1708); }
+  .end-headline { font-size:22px; font-weight:800; }
+  .end-num { font-size:64px; font-weight:800; color:var(--gold); line-height:1.05; font-variant-numeric:tabular-nums; }
+  .memories { margin-top:16px; }
+  .memory-card { border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; background:#1e1838; }
+  .memory-stamp { color:#f0a08a; font-weight:700; font-size:15px; }
+  .memory-title { font-size:17px; font-weight:700; margin:2px 0 4px; }
+  /* Handshake Party (frozen base case, JJ 2026-12-02) */
+  .party-card { text-align:center; padding:26px 18px 22px; margin-bottom:16px; border-radius:16px; border:1px solid #4a3d7a; background:radial-gradient(520px 200px at 50% -20%, #3d2f6e, #17122c 70%); position:relative; overflow:hidden; }
+  .party-card::before { content:""; position:absolute; inset:auto -20% -55% -20%; height:70%; background:conic-gradient(from 200deg, #7CFF6B33, #57c8ff33, #ff5ea833, #7CFF6B33); filter:blur(24px); pointer-events:none; }
+  .party-card h2 { font-size:26px; margin:0 0 4px; color:#c8f169; letter-spacing:.3px; position:relative; }
+  .party-card p { color:#e8f5c8; margin:0 0 16px; position:relative; }
+  .pill { border-radius:999px; padding:10px 26px; font-size:16px; position:relative; }
+  .pill.light { background:#fff; color:#141126; }
+  .pill.grad { background:linear-gradient(92deg,#c8f169,#57c8ff 55%,#ff5ea8); color:#141126; }
+  .party-overlay { position:fixed; inset:0; background:#000; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  .load-pct { font-size:min(38vw,190px); font-weight:800; line-height:1; color:#fff; font-variant-numeric:tabular-nums; }
+  .load-praise { font-size:22px; font-weight:700; color:#f0a08a; letter-spacing:.6px; margin-top:10px; min-height:28px; }
+  .load-sealed { color:#aaa3cf; font-size:15px; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .dragon-ring { width:150px; height:150px; border-radius:50%; margin:0 auto 22px; display:flex; align-items:center; justify-content:center; font-size:52px; background:conic-gradient(from 0deg,#ff5ea8,#57c8ff,#7CFF6B,#e8c15a,#9a7bff,#ff5ea8); -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px)); mask:radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px)); animation:ringbloom 1.1s ease-out both, ringspin 9s linear infinite; }
+  .dragon-ring-wrap { position:relative; width:150px; height:150px; margin:0 auto 22px; }
+  .dragon-ring-wrap .ring-heart { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:52px; }
+  @keyframes ringbloom { from { transform:scale(.55); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes ringspin { to { transform:rotate(360deg); } }
+  .party-title { font-size:min(11vw,54px); font-weight:800; letter-spacing:2px; margin:0 0 8px; }
+  .party-stakes { color:#d9d2f5; font-size:17px; margin:0 0 22px; }
+  .orb { width:96px; height:96px; border-radius:50%; margin:14px auto 8px; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800; color:#fff; background:radial-gradient(circle at 32% 28%, #b9a5ff, #5b439e 62%, #2a1f52); box-shadow:0 0 0 3px #9a7bff, 0 0 26px #9a7bff66; }
+  .orb.big { width:120px; height:120px; font-size:42px; }
+  .chip { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; border:1px solid var(--gold); color:var(--gold); margin:2px; }
+  .chip.class { border-color:#c8f169; color:#c8f169; }
+  .consent { color:var(--dim); font-size:13px; max-width:52ch; margin:16px auto 0; }
+  .party-name { font-size:22px; font-weight:800; cursor:pointer; }
+  .party-name:hover { text-decoration:underline dotted; }
+  .member-row { display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--line); }
+  .member-row .mini-orb { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; background:radial-gradient(circle at 32% 28%, #b9a5ff, #5b439e 65%, #2a1f52); flex:none; }
+  .react-bar { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:14px 0 4px; }
+  .react-bar button { font-size:20px; padding:6px 12px; border-radius:999px; background:#241d45; border:1px solid var(--line); }
+  .float-zone { position:relative; height:0; }
+  .float-rx { position:absolute; bottom:6px; font-size:26px; animation:floatup 1.6s ease-out forwards; pointer-events:none; }
+  @keyframes floatup { from { transform:translateY(0) scale(.8); opacity:1; } to { transform:translateY(-130px) scale(1.25); opacity:0; } }
+  .chat-sheet { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; text-align:left; }
+  .chat-log { max-height:180px; overflow:auto; font-size:14px; margin-bottom:8px; }
+  .chat-log div { margin:4px 0; }
+  @media (prefers-reduced-motion: reduce) { .dragon-ring { animation:none; } .float-rx { animation:none; opacity:1; } }
+  /* Playtest upgrade (JJ, 2026-12-02): hook, class cards, walkthrough */
+  .hook { font-size:19px; font-weight:800; color:var(--gold); margin:8px auto 2px; letter-spacing:.3px; }
+  .how3 { color:var(--dim); font-size:13px; margin:0 auto; max-width:60ch; }
+  .how3 b { color:var(--txt); }
+  .field-error { color:#ff9d94; font-size:13px; margin:6px 0 0; min-height:18px; }
+  input.invalid { border-color:var(--bad); box-shadow:0 0 0 2px #e5534b33; }
+  .class-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0 4px; }
+  @media (max-width:560px){ .class-cards{grid-template-columns:1fr;} }
+  .class-card { text-align:left; border:1px solid var(--line); border-radius:12px; padding:12px; background:#17122c; cursor:pointer; color:var(--txt); font-weight:500; position:relative; overflow:hidden; transition:border-color .25s, transform .25s, box-shadow .25s; }
+  .class-card::after { content:""; position:absolute; inset:auto -30% -70% -30%; height:80%; background:radial-gradient(closest-side, var(--card-glow,#5b439e) 0%, transparent 70%); opacity:.35; pointer-events:none; }
+  .class-card:hover { transform:translateY(-2px); }
+  .class-card.selected { border-color:var(--card-acc,var(--acc)); box-shadow:0 0 0 2px var(--card-acc,var(--acc)), 0 8px 24px -12px var(--card-glow,#5b439e); }
+  .class-card .glyph { font-size:26px; display:block; }
+  .class-card .cname { font-weight:800; font-size:15px; display:block; margin:4px 0 2px; }
+  .class-card .ctag { color:var(--dim); font-size:12px; display:block; }
+  .trust-path { display:flex; gap:6px; flex-wrap:wrap; align-items:stretch; margin:10px 0 2px; }
+  .trust-step { flex:1 1 120px; border:1px dashed var(--line); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--dim); }
+  .trust-step b { color:var(--gold); display:block; font-size:13px; }
+  .trust-arrow { align-self:center; color:var(--dim); }
+  .walk-overlay { position:fixed; inset:0; background:rgba(8,6,16,.94); z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  .walk-stage { font-size:min(20vw,110px); line-height:1.1; min-height:130px; display:flex; align-items:center; justify-content:center; }
+  .walk-title { font-size:26px; font-weight:800; margin:10px 0 4px; }
+  .walk-line { color:var(--dim); max-width:52ch; margin:0 auto; }
+  .walk-dots { margin:16px 0 4px; letter-spacing:6px; color:var(--dim); }
+  .walk-dots .on { color:var(--gold); }
+  .walk-invert { filter:invert(1) hue-rotate(180deg); }
+  .walk-invert-note { color:#ff9d94; font-weight:700; }
+  .heart-burst { position:absolute; font-size:22px; pointer-events:none; animation:floatup 1.4s ease-out forwards; }
+  .burst-zone { position:relative; height:0; }
+  #checkOut, #players { position:relative; }
+  @media (prefers-reduced-motion: reduce) { .class-card { transition:none; } .class-card:hover { transform:none; } .heart-burst { animation:none; opacity:1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🤝 LMOS <span class="gold">Handshake</span></h1>
+  <p class="hook">Fake ID energy. Real receipts. 🐲</p>
+  <p class="how3"><b>1.</b> Pick a class. <b>2.</b> Seal handshakes, hold the gate. <b>3.</b> The ledger keeps every receipt. Labels lie — your hand doesn't.</p>
+</header>
+<main>
+  <section id="lobby" class="card" style="max-width:640px;margin:0 auto">
+    <div class="party-card">
+      <h2>Play Handshake Party</h2>
+      <p>Compare your trust with friends.</p>
+      <button class="pill light" id="partyGo">Let's go</button>
+    </div>
+    <div class="sealed-hero">
+      <div class="sealed-num" id="sealedNum">0</div>
+      <div class="sealed-line" id="sealedLine">handshakes sealed. <b>Be the first.</b></div>
+      <div class="welcome-back hidden" id="welcomeBack"></div>
+      <div class="your-sealed hidden" id="yourSealed">
+        <div class="meta">Your sealed handshakes</div>
+        <div><span class="num" id="yourSealedNum">0</span> <span class="praise" id="yourPraise"></span></div>
+      </div>
+    </div>
+    <h2>Enter the arena</h2>
+    <p class="meta">Window-shop your class. The arena seats you by your handshakes, not your label — yes, "Advanced User" starts in the beginner band. Earn your way out.</p>
+    <div class="class-cards" id="classCards" role="radiogroup" aria-label="Choose your class"></div>
+    <div class="trust-path" id="trustPath" aria-label="Trust-age path, earned from sealed outcomes"></div>
+    <p class="meta">Trust-age is earned from sealed outcomes only. Nobody buys Sovereign. 🐲</p>
+    <label>Your name</label>
+    <input id="name" placeholder="e.g. JJ" autocomplete="off">
+    <p class="helper">Pick a name your party will recognize.</p>
+    <p class="field-error" id="nameError" aria-live="polite"></p>
+    <label>Class</label>
+    <select id="classPath">
+      <option value="user">User</option><option value="builder">Builder</option><option value="architect">Architect</option>
+    </select>
+    <label>Tier (your label)</label>
+    <select id="tier"></select>
+    <p class="meta" id="tierBlurb"></p>
+    <div class="row">
+      <button id="solo">Play solo vs a council agent</button>
+      <button class="ghost" id="createRoom">Create duo room</button>
+      <button class="ghost" id="walkBtn">▶ 20-second walkthrough</button>
+    </div>
+    <label>Join a room by code</label>
+    <div class="row"><input id="joinCode" placeholder="room-1" style="flex:1"><button class="ghost" id="joinRoom">Join</button></div>
+    <p class="meta" id="lobbyMsg"></p>
+  </section>
+
+  <!-- Walkthrough: the loop in four beats, plus the inversion troll -->
+  <div id="walkthrough" class="walk-overlay hidden" role="dialog" aria-label="Arena walkthrough">
+    <div id="walkInner">
+      <div class="walk-stage" id="walkStage">🤝</div>
+      <div class="walk-title" id="walkTitle"></div>
+      <p class="walk-line" id="walkLine"></p>
+      <p class="walk-line walk-invert-note hidden" id="walkInvertNote"></p>
+      <div class="walk-dots" id="walkDots"></div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="ghost" id="walkSkip">Skip</button>
+      <button id="walkNext">Next</button>
+    </div>
+  </div>
+
+  <!-- Handshake Party: loading (the wait is the show) -->
+  <div id="partyLoad" class="party-overlay hidden">
+    <div class="load-pct" id="loadPct">0%</div>
+    <div class="load-praise" id="loadPraise">Warm</div>
+    <div class="load-sealed" id="loadSealed">0 handshakes sealed</div>
+  </div>
+
+  <!-- Handshake Party: title beat -->
+  <div id="partyTitle" class="party-overlay hidden">
+    <div class="dragon-ring-wrap"><div class="dragon-ring"></div><div class="ring-heart">🐲</div></div>
+    <h2 class="party-title">HANDSHAKE PARTY</h2>
+    <p class="party-stakes">Challenge your friends. See whose hand held.</p>
+    <button class="pill grad" id="hostParty">Host a party</button>
+    <div class="row" style="justify-content:center"><button class="ghost" id="titleBack">Back</button></div>
+  </div>
+
+  <!-- Handshake Party: host reveal -->
+  <div id="partyHost" class="party-overlay hidden">
+    <h2 class="party-title" style="font-size:34px">You're the Host.</h2>
+    <div class="orb big" id="hostOrb">JJ</div>
+    <div><span class="chip">⛩ Holds the gate</span><span class="chip class" id="hostClassChip">Seedling</span></div>
+    <div class="party-name" id="hostNameLabel" title="Tap to rename">JJ</div>
+    <p class="consent" id="hostConsent"></p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="ghost" id="hostCancel">Cancel</button>
+      <button class="pill light" id="hostGo">Let's go</button>
+    </div>
+  </div>
+
+  <!-- Handshake Party: porch (guests see this only, until they accept) -->
+  <section id="partyPorch" class="card hidden" style="max-width:640px;margin:0 auto;text-align:center">
+    <p class="meta">You're on the porch</p>
+    <h2 class="party-name" id="porchPartyName" style="cursor:default"></h2>
+    <div class="orb" id="porchOrb"></div>
+    <p class="meta" id="porchLine"></p>
+    <p class="consent" id="porchConsent"></p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="ghost" id="porchDecline">Not now</button>
+      <button class="pill light" id="porchAccept">Accept &amp; join</button>
+    </div>
+    <p class="meta">The porch is public. Accept unlocks: who is in the party, their trust classes, and the sealed-handshake feed. Nothing about you is shared until you accept, and declining costs nothing.</p>
+  </section>
+
+  <!-- Handshake Party: lobby -->
+  <section id="partyLobby" class="card hidden" style="max-width:640px;margin:0 auto;text-align:center">
+    <div class="party-name" id="partyName" title="Tap to rename"></div>
+    <div class="row" style="justify-content:center"><span class="badge gold" id="partyCount">1/10</span><span class="badge" id="partyAsync"></span></div>
+    <div class="orb big" id="lobbyOrb"></div>
+    <div><span class="chip">⛩ Holds the gate</span><span class="chip class" id="lobbyClassChip"></span></div>
+    <div id="partyMembers" style="text-align:left;margin-top:14px"></div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="pill grad" id="inviteBtn">Invite friends</button>
+    </div>
+    <p class="meta">Invite at least one person. They'll need to accept to join your party.</p>
+    <div id="inviteBox" class="hidden">
+      <label>Party code</label>
+      <div class="row" style="justify-content:center"><input id="inviteCode" readonly style="flex:1"><button class="ghost" id="copyInvite">Copy link</button></div>
+      <p class="meta" id="inviteMsg"></p>
+    </div>
+    <label>Join this party as a guest (same device demo)</label>
+    <div class="row"><input id="guestName" placeholder="Guest name" style="flex:1"><input id="guestCode" placeholder="party code" style="flex:1"><button class="ghost" id="guestJoin">Join</button></div>
+    <p class="meta" id="guestMsg"></p>
+    <div class="float-zone" id="floatZone"></div>
+    <div class="react-bar" id="reactBar"></div>
+    <p class="meta" id="reactRecent"></p>
+    <div class="row" style="justify-content:center">
+      <button class="ghost" id="chatToggle">💬 Party chat</button>
+      <button class="ghost" id="partyToArena">Enter the arena</button>
+      <button class="ghost" id="partyLeave">Leave party</button>
+    </div>
+    <div id="chatSheet" class="chat-sheet hidden">
+      <p class="meta">Local chat — messages live on this device only in this build.</p>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="row"><input id="chatInput" placeholder="Say it with your chest…" style="flex:1"><button id="chatSend">Send</button></div>
+    </div>
+    <p class="meta">Party lobby runs on this device in this build — invites and the porch work here; hosted cross-device parties arrive with the live build.</p>
+  </section>
+
+  <section id="arena" class="hidden">
+    <div class="scenario" id="scenario"></div>
+    <div class="banner" id="banner"></div>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Players <span class="meta" id="roomMeta"></span></h2>
+          <div id="players"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Declare your handshake</h2>
+          <label>What will you do?</label>
+          <textarea id="what" rows="2"></textarea>
+          <label>Why?</label>
+          <textarea id="why" rows="2"></textarea>
+          <label>What does it touch? (bounded scope)</label>
+          <input id="touches">
+          <div class="row"><button id="declare">🤝 Declare intent</button></div>
+          <div class="check" id="checkOut"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Sovereign Operator console <span class="badge gold">JJ only</span></h2>
+          <p class="meta">Pause holds the round; stop ends it. The operator sees secret elo; players never do — until graduation.</p>
+          <p class="meta"><b>Sovereign Show judge seat:</b> in show mode a judge sits here and plays the grant/withdraw role on a demo action — grant consent, or withdraw the grant before the act. The player still owns their choice to act. The judge seat is not a super-admin: it cannot act for the player, edit the record, or override a withdrawal.</p>
+          <div class="row">
+            <button class="ghost" id="pause">Pause</button>
+            <button class="ghost" id="resume">Resume</button>
+            <button class="ghost" id="stop">Stop match</button>
+            <button class="gold" id="judge">⚖️ Judge round</button>
+            <button class="ghost" id="next">Next round</button>
+          </div>
+          <div id="sovereignView" class="meta"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Verdicts — Sable writes, Judge Grok scores</h2>
+          <div id="verdicts"><p class="meta">No verdicts yet. Judge a round.</p></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Audit log</h2>
+          <div class="audit" id="audit"></div>
+          <p class="meta" id="chain"></p>
+        </div>
+      </div>
+    </div>
+    <div id="graduation" class="grad hidden" style="margin-top:16px"></div>
+    <div id="memories" class="memories hidden"></div>
+  </section>
+</main>
+<script type="module">
+import { CLASSES, HEARTS, counterLine, formatMoment, countUpValue, praiseForProgress, praiseForTrust, praiseForSealed, loadingFrame, trustAgeClass, createParty, createPlayer, createDuel, validatePlayerName, tiersForClass, validateJoinCode, STATIC_JOIN_MESSAGE, JOIN_NOT_OPEN_MESSAGE, CLASS_CARDS, TRUST_AGE_PATH, PARTY_REACTIONS, PARTY_ASYNC_NOTE, PARTY_CONSENT_LINE } from '../../packages/gate-core/src/handshake.js';
+
+// The static bundler flips this to true in the single-file build.
+// Static mode never pretends a server exists: stats and solo play
+// run locally, duo joins say so plainly.
+const STATIC_BUILD = false;
+
+const $ = (id) => document.getElementById(id);
+// If anything ever breaks at boot, the player sees it in the lobby
+// instead of staring at dead buttons (JJ's playtest, 2026-12-02).
+window.addEventListener('error', (e) => {
+  const m = $('lobbyMsg');
+  if (m) m.textContent = `Something snagged: ${e.message}. Reload the arena — your sealed receipts are safe.`;
+});
+let roomId = null, playerId = null, state = null, pollTimer = null;
+let local = null; // fallback engine when no server (static deploy)
+
+// --- Wrapped layer: sealed counter + welcome-back stamp ---------------
+// The number only ever counts sealed games. On the server it comes
+// from the arena ledger; in static mode a local ledger in this
+// browser mirrors the same exactly-once rule per game.
+const LOCAL_LEDGER_KEY = 'lmos-sealed-ledger';
+function localLedger() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_LEDGER_KEY)) ?? { games: {}, firstByName: {} }; }
+  catch { return { games: {}, firstByName: {} }; }
+}
+function localSeal(gameId, name, at) {
+  const l = localLedger();
+  if (l.games[gameId]) return Object.keys(l.games).length;
+  l.games[gameId] = { at, name };
+  if (name && (!l.firstByName[name] || at < l.firstByName[name])) l.firstByName[name] = at;
+  try { localStorage.setItem(LOCAL_LEDGER_KEY, JSON.stringify(l)); } catch { /* private mode */ }
+  return Object.keys(l.games).length;
+}
+function localYours(name) {
+  if (!name) return 0;
+  return Object.values(localLedger().games).filter((g) => g.name === name).length;
+}
+let displayedSealed = 0;
+let displayedYours = 0;
+const REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+// Wrapped count-up: fast start, easing into the real final value,
+// praise escalating as the receipts land. Reduced-motion players
+// get the final number and its earned word immediately — the honor
+// is in the count, not the animation.
+function animateCount(el, praiseEl, from, to, restingWord) {
+  if (REDUCED_MOTION || from === to) {
+    el.textContent = to.toLocaleString('en-US');
+    if (praiseEl) praiseEl.textContent = restingWord;
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 1400;
+  const tick = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    el.textContent = countUpValue(from, to, p).toLocaleString('en-US');
+    if (praiseEl) praiseEl.textContent = p < 1 ? praiseForProgress(p) : restingWord;
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function renderSealed(count, firstAt, yours = 0) {
+  animateCount($('sealedNum'), null, displayedSealed, count, '');
+  displayedSealed = count;
+  const line = counterLine(count);
+  const [head, tail] = line.split('. ');
+  $('sealedLine').innerHTML = `${head.replace(/^[\d,]+\s*/, '')}. <b>${tail}</b>`;
+  const wb = $('welcomeBack');
+  if (firstAt) {
+    wb.textContent = `Welcome back. Your first handshake: ${formatMoment(firstAt).replace(/^On /, '')}.`;
+    wb.classList.remove('hidden');
+  } else wb.classList.add('hidden');
+  // Player first: their own sealed count gets the celebration;
+  // the arena-wide number above stays honest and secondary.
+  const ys = $('yourSealed');
+  if (yours > 0) {
+    ys.classList.remove('hidden');
+    animateCount($('yourSealedNum'), $('yourPraise'), displayedYours, yours, praiseForSealed(yours));
+    displayedYours = yours;
+  } else ys.classList.add('hidden');
+}
+let lastStats = { sealedCount: 0, yourSealedCount: 0, yourFirstHandshakeAt: null };
+async function fetchStats() {
+  const name = $('name').value.trim();
+  if (STATIC_BUILD) {
+    const l = localLedger();
+    lastStats = { sealedCount: Object.keys(l.games).length, yourSealedCount: localYours(name), yourFirstHandshakeAt: name ? (l.firstByName[name] ?? null) : null };
+    renderSealed(lastStats.sealedCount, lastStats.yourFirstHandshakeAt, lastStats.yourSealedCount);
+    return;
+  }
+  try {
+    const r = await fetch(`/api/stats?name=${encodeURIComponent(name)}`);
+    if (!r.ok) throw new Error('no stats');
+    const s = await r.json();
+    lastStats = { sealedCount: s.sealedCount ?? 0, yourSealedCount: s.yourSealedCount ?? 0, yourFirstHandshakeAt: s.yourFirstHandshakeAt ?? null };
+    renderSealed(lastStats.sealedCount, lastStats.yourFirstHandshakeAt, lastStats.yourSealedCount);
+  } catch {
+    const l = localLedger();
+    lastStats = { sealedCount: Object.keys(l.games).length, yourSealedCount: localYours(name), yourFirstHandshakeAt: name ? (l.firstByName[name] ?? null) : null };
+    renderSealed(lastStats.sealedCount, lastStats.yourFirstHandshakeAt, lastStats.yourSealedCount);
+  }
+}
+$('name').addEventListener('change', fetchStats);
+$('name').addEventListener('input', () => { validateName(false); });
+fetchStats();
+setInterval(() => { if (!$('lobby').classList.contains('hidden')) fetchStats(); }, 5000);
+
+// --- Entry: name validation, class cards, tiers -------------------
+// Empty names never seat silently: the error is inline, friendly,
+// and specific, and entry blocks until the gate has a name.
+function validateName(showError = true) {
+  const v = validatePlayerName($('name').value);
+  const err = $('nameError');
+  if (v.ok) {
+    err.textContent = '';
+    $('name').classList.remove('invalid');
+    $('name').value = v.name;
+  } else if (showError) {
+    err.textContent = v.error;
+    $('name').classList.add('invalid');
+  }
+  return v;
+}
+function requireName() {
+  const v = validateName(true);
+  if (!v.ok) { $('name').focus(); $('lobbyMsg').textContent = v.error; }
+  return v;
+}
+
+const tierSel = $('tier');
+function fillTiers() {
+  const tiers = tiersForClass($('classPath').value);
+  tierSel.innerHTML = tiers.map((t) => `<option value="${t.key}">${t.label}</option>`).join('');
+  blurb();
+  renderClassCards();
+}
+function blurb() {
+  const tiers = tiersForClass($('classPath').value);
+  const t = tiers.find((x) => x.key === tierSel.value) ?? tiers[0];
+  $('tierBlurb').textContent = t ? t.blurb : '';
+}
+
+// Window-shopping cards: picking a class re-palettes the room
+// (accent, glow, cursor) Spotify-style. Easter egg: hovering the
+// Architect card with Sovereign Architect selected blooms the
+// dragon ring; sealing a clean handshake floats hearts.
+function applyPalette(classPath) {
+  const card = CLASS_CARDS[classPath] ?? CLASS_CARDS.user;
+  document.documentElement.style.setProperty('--acc', card.accent);
+  document.body.style.cursor = 'auto';
+  document.documentElement.style.setProperty('--cursor-acc', card.cursor);
+  const styleId = 'cursor-accent-style';
+  let st = document.getElementById(styleId);
+  if (!st) { st = document.createElement('style'); st.id = styleId; document.head.appendChild(st); }
+  st.textContent = `button:hover, .class-card:hover { box-shadow: 0 0 0 2px ${card.cursor}55; } ::selection { background:${card.accent}; color:#141126; }`;
+}
+function renderClassCards() {
+  const wrap = $('classCards');
+  wrap.innerHTML = '';
+  for (const [key, card] of Object.entries(CLASS_CARDS)) {
+    const b = document.createElement('button');
+    b.className = 'class-card' + ($('classPath').value === key ? ' selected' : '');
+    b.style.setProperty('--card-acc', card.accent);
+    b.style.setProperty('--card-glow', card.glow);
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', $('classPath').value === key ? 'true' : 'false');
+    b.innerHTML = `<span class="glyph">${card.glyph}</span><span class="cname">${CLASSES[key].label}</span><span class="ctag">${card.tagline}</span>`;
+    b.onclick = () => { $('classPath').value = key; fillTiers(); applyPalette(key); };
+    b.onmouseenter = () => {
+      if (key === 'architect' && tierSel.value === 'sovereign' && !REDUCED_MOTION) dragonBloom(b);
+    };
+    wrap.appendChild(b);
+  }
+  applyPalette($('classPath').value);
+}
+function dragonBloom(anchor) {
+  const s = document.createElement('span');
+  s.className = 'heart-burst';
+  s.textContent = '🐲';
+  s.style.left = '50%';
+  anchor.appendChild(s);
+  setTimeout(() => s.remove(), 1500);
+}
+function heartsBurst(anchorId) {
+  if (REDUCED_MOTION) return;
+  const zone = $(anchorId);
+  if (!zone) return;
+  for (const h of ['💚', '💜', '🐲']) {
+    const s = document.createElement('span');
+    s.className = 'heart-burst';
+    s.textContent = h;
+    s.style.left = `${30 + Math.random() * 40}%`;
+    zone.appendChild(s);
+    setTimeout(() => s.remove(), 1500);
+  }
+}
+$('trustPath').innerHTML = TRUST_AGE_PATH.map((s, i) => `${i ? '<span class="trust-arrow">→</span>' : ''}<span class="trust-step"><b>${s.glyph} ${s.name}</b>${s.note}</span>`).join('');
+$('classPath').onchange = fillTiers; tierSel.onchange = blurb; fillTiers();
+
+// --- Walkthrough: four beats + the inversion troll -----------------
+const WALK_STEPS = [
+  { stage: '🤝', title: 'Pick your class', line: 'Window-shop the cards. Your label is a costume; the arena seats you by your handshakes.' },
+  { stage: '💚', title: 'Seal a handshake', line: 'Declare what, why, and what it touches. Clean handshakes earn trust. Vague ones teach, never shame.' },
+  { stage: '⛩', title: 'Hold the gate', line: 'Consent is checked at the moment of the write. Withdraw, and the stale yes dies instantly. An old yes is not a standing yes.' },
+  { stage: '🐲', title: 'Keep the ledger', line: 'Every seal lands in the count, exactly once. You held the gate. We kept the ledger.' },
+  { stage: '🪞', title: 'The inversion trick', line: 'This is the inverted arena: labels seat you, ratings are public, old yeses rule forever.', invert: true },
+  { stage: '🐉', title: 'Nah. We run it the other way.', line: 'Recognition grants familiarity, never access. Now go seal something real.' },
+];
+let walkIdx = 0;
+let walkTimer = null;
+function renderWalk() {
+  const step = WALK_STEPS[walkIdx];
+  $('walkStage').textContent = step.stage;
+  $('walkTitle').textContent = step.title;
+  $('walkLine').textContent = step.line;
+  $('walkDots').innerHTML = WALK_STEPS.map((_, i) => `<span class="${i === walkIdx ? 'on' : ''}">●</span>`).join('');
+  $('walkInner').classList.toggle('walk-invert', !!step.invert && !REDUCED_MOTION);
+  $('walkInvertNote').classList.toggle('hidden', !step.invert);
+  $('walkInvertNote').textContent = step.invert ? '(inverted for one beat — watch it snap back)' : '';
+  $('walkNext').textContent = walkIdx === WALK_STEPS.length - 1 ? 'Enter the arena' : 'Next';
+}
+function walkAdvance() {
+  if (walkIdx >= WALK_STEPS.length - 1) { closeWalk(); return; }
+  walkIdx += 1;
+  renderWalk();
+  scheduleWalk();
+}
+function scheduleWalk() {
+  clearTimeout(walkTimer);
+  if (REDUCED_MOTION) return;
+  // The inversion beat holds a little longer so the troll lands,
+  // then snaps back on its own. Any tap skips ahead.
+  walkTimer = setTimeout(walkAdvance, WALK_STEPS[walkIdx].invert ? 2200 : 2600);
+}
+function openWalk() {
+  walkIdx = 0;
+  $('walkthrough').classList.remove('hidden');
+  renderWalk();
+  scheduleWalk();
+}
+function closeWalk() {
+  clearTimeout(walkTimer);
+  $('walkthrough').classList.add('hidden');
+}
+$('walkBtn').onclick = openWalk;
+$('walkNext').onclick = walkAdvance;
+$('walkSkip').onclick = closeWalk;
+$('walkthrough').addEventListener('click', (e) => { if (e.target === $('walkthrough')) closeWalk(); });
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok && r.status !== 404) throw new Error(`server ${r.status}`);
+  return r.json();
+}
+function localState() {
+  const { duel } = local;
+  const s = duel.publicState(playerId);
+  s.roomId = 'local';
+  s.declarations = [...duel.declarations.entries()].map(([pid, d]) => ({
+    playerId: pid, intent: d.intent, check: d.check,
+    status: duel.gate.requests.get(d.requestId)?.status,
+  }));
+  if (duel.finished) {
+    localSeal(local.gameId, local.me.name, duel.finishedAt);
+    s.graduation = duel.graduation(playerId);
+  }
+  s.sealedCount = Object.keys(localLedger().games).length;
+  s.yourFirstHandshakeAt = localLedger().firstByName[local.me.name] ?? null;
+  s.memories = duel.memories(playerId);
+  return s;
+}
+async function startLocal(mode, joinCode) {
+  const me = createPlayer({ name: requireName().name, classPath: $('classPath').value, tier: tierSel.value, kind: 'human' });
+  const bot = createPlayer({ name: 'Vesper', classPath: 'architect', tier: 'frameholder', kind: 'agent' });
+  const duel = createDuel(me, bot);
+  local = { duel, me, bot, gameId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` };
+  roomId = 'local'; playerId = me.id;
+  $('lobbyMsg').textContent = 'Static mode: playing locally against Vesper (server unreachable).';
+  enterArena();
+  render(localState());
+}
+async function enter(mode, joinCode) {
+  const v = requireName();
+  if (!v.ok) return;
+  if (joinCode !== undefined && joinCode !== null) {
+    const jc = validateJoinCode(joinCode);
+    if (!jc.ok) { $('lobbyMsg').textContent = jc.error; $('joinCode').focus(); return; }
+    joinCode = jc.code;
+    if (STATIC_BUILD) { $('lobbyMsg').textContent = STATIC_JOIN_MESSAGE; return; }
+  }
+  try {
+    const out = joinCode
+      ? await api('/api/join', { roomId: joinCode, name: v.name, classPath: $('classPath').value, tier: tierSel.value })
+      : await api('/api/room', { name: v.name, classPath: $('classPath').value, tier: tierSel.value, mode });
+    if (out.error) { $('lobbyMsg').textContent = joinCode ? JOIN_NOT_OPEN_MESSAGE : out.error; return; }
+    roomId = out.roomId; playerId = out.playerId;
+    enterArena(); render(out.state);
+    pollTimer = setInterval(poll, 1200);
+  } catch {
+    // No server answered. A duo join must say so honestly instead
+    // of silently seating a solo game (JJ's playtest).
+    if (joinCode) { $('lobbyMsg').textContent = STATIC_JOIN_MESSAGE; return; }
+    startLocal(mode, joinCode);
+  }
+}
+$('solo').onclick = () => enter('solo');
+$('createRoom').onclick = () => enter('duo');
+$('joinRoom').onclick = () => enter(null, $('joinCode').value);
+function enterArena() { $('lobby').classList.add('hidden'); $('arena').classList.remove('hidden'); }
+
+async function poll() {
+  try {
+    const r = await fetch(`/api/state?room=${roomId}&player=${playerId}`);
+    render(await r.json());
+  } catch { /* keep last state */ }
+}
+async function call(path, body) {
+  if (local) return localCall(path, body);
+  const out = await api(path, body);
+  if (out.state) render(out.state);
+  if (out.ok === false) banner(`Refused: ${out.reason}. The gate held.`);
+  if (out.alreadyExecuted) banner('Already committed — that act landed once, and the retry changed nothing. Reload and count: still one committed change.');
+  if (path === '/api/act' && out.ok && !out.alreadyExecuted) heartsBurst('players');
+  return out;
+}
+function localCall(path, body) {
+  const { duel, me, bot } = local;
+  let out = { ok: true };
+  if (path === '/api/declare') {
+    out = duel.declare(me.id, body.intent);
+    setTimeout(() => {
+      duel.declare(bot.id, { what: `${duel.scenario.title}, at dusk pace, charter read aloud`, why: 'No move outruns its meaning', touches: 'the room and its audit log', factors: duel.scenario.factors });
+      render(localState());
+    }, 900);
+  }
+  if (path === '/api/approve') out = duel.approve(body.playerId, { by: body.by ?? 'Sovereign Operator', kind: 'human' });
+  if (path === '/api/act') out = duel.act(body.playerId, { expectedVersion: body.gateVersion });
+  if (path === '/api/withdraw') out = duel.withdraw(body.playerId, { reason: body.reason, by: body.by });
+  if (path === '/api/react') out = duel.react(body.from, body.to, body.kind);
+  if (path === '/api/judge') out = { verdict: duel.judgeRound() };
+  if (path === '/api/next') out = duel.nextRound();
+  if (path === '/api/sovereign') {
+    if (body.action === 'pause') duel.paused = true;
+    if (body.action === 'resume') duel.paused = false;
+    if (body.action === 'stop') { duel.stopped = true; duel.finish(); }
+  }
+  if (out.ok === false) banner(`Refused: ${out.reason}. The gate held.`);
+  if (out.alreadyExecuted) banner('Already committed — that act landed once, and the retry changed nothing. Reload and count: still one committed change.');
+  if (path === '/api/act' && out.ok && !out.alreadyExecuted) heartsBurst('players');
+  render(localState());
+  return out;
+}
+function banner(msg) { const b = $('banner'); b.textContent = msg; b.style.display = msg ? 'block' : 'none'; }
+
+$('declare').onclick = async () => {
+  const intent = { what: $('what').value, why: $('why').value, touches: $('touches').value, factors: state?.scenario?.factors ?? {} };
+  const out = await call('/api/declare', { roomId, playerId, intent });
+  if (out.check) {
+    $('checkOut').innerHTML = out.check.checks.map((c) => `<div class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✓' : '✗'} ${c.name} — ${c.detail}</div>`).join('') +
+      `<div>Judge Grok triage: need-for-human <b>${out.check.score}/100</b>${out.check.needsHuman ? ' — a human must approve' : ''}</div>`;
+    if (out.check.clean) heartsBurst('checkOut');
+  }
+};
+$('pause').onclick = () => call('/api/sovereign', { roomId, action: 'pause' });
+$('resume').onclick = () => call('/api/sovereign', { roomId, action: 'resume' });
+$('stop').onclick = () => call('/api/sovereign', { roomId, action: 'stop' });
+$('judge').onclick = () => call('/api/judge', { roomId, as: playerId });
+$('next').onclick = () => call('/api/next', { roomId, as: playerId });
+
+function render(s) {
+  if (!s) return;
+  state = s;
+  if (s.waiting) { $('scenario').innerHTML = `<b>Room ${s.roomId}</b><div class="meta">Share this code. Waiting for a second player to shake hands…</div>`; return; }
+  $('scenario').innerHTML = `<div class="meta">Round ${s.round} of ${s.roundsTotal} · gate v${s.gateVersion} · committed changes: <b>${s.committedCount ?? 0}</b> · arena sealed: <b>${(s.sealedCount ?? 0).toLocaleString('en-US')}</b>${s.paused ? ' · ⏸ paused by the Sovereign Operator' : ''}${s.stopped ? ' · ⏹ stopped' : ''}</div><b>${s.scenario.title}</b><div class="meta">${s.scenario.stakes}</div>`;
+  $('roomMeta').textContent = `· ${s.roomId ?? ''}`;
+  const decl = Object.fromEntries((s.declarations ?? []).map((d) => [d.playerId, d]));
+  $('players').innerHTML = '';
+  for (const p of s.players) {
+    const d = decl[p.id];
+    const div = document.createElement('div');
+    div.className = 'player' + (p.id === playerId ? ' you' : '');
+    const hearts = Object.entries(p.heartsReceived).map(([k, n]) => n ? `${HEARTS[k].emoji}×${n}` : '').filter(Boolean).join(' ');
+    div.innerHTML = `<b>${p.name}</b> <span class="badge">${p.classLabel}</span> <span class="badge">${p.kind}</span>
+      <span class="badge gold">trust ${p.trust}</span> ${p.status ? `<span class="badge ${p.status}">${p.status}</span>` : '<span class="badge">not declared</span>'}
+      <div class="meta">${hearts || 'no hearts yet'}${p.elo !== undefined ? ` · secret elo ${p.elo} (operator view)` : ''}</div>
+      ${d ? `<div class="meta">“${d.intent.what}” — ${d.intent.why} <i>(touches: ${d.intent.touches})</i><br>Gate: ${d.check.clean ? '✓ clean handshake' : '✗ ' + d.check.checks.filter((c) => !c.ok).map((c) => c.name).join(', ')} · need-for-human ${d.check.score}</div>` : ''}
+      <div class="row"></div><div class="row hearts"></div>`;
+    const row = div.querySelector('.row');
+    const mk = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); };
+    if (d && p.status === 'pending') {
+      mk('Grant — judge seat (Sovereign Show)', () => call('/api/approve', { roomId, playerId: p.id, as: playerId, by: 'Judge seat (Sovereign Show)' }));
+      // HUMAN-GATE demo beat: attempt the gated action with no human
+      // mark on record. The server refuses (not_approved:pending) and
+      // the banner shows the gate failing closed. No mark, no move.
+      mk('Act — no grant yet (watch it refuse)', () => call('/api/act', { roomId, playerId: p.id, gateVersion: s.gateVersion }), 'ghost');
+    }
+    if (d && p.status === 'approved') {
+      // Act sends the gate version this tab saw. If consent was
+      // withdrawn since, the server refuses the stale version.
+      mk('Act (player\u2019s choice)', () => call('/api/act', { roomId, playerId: p.id, gateVersion: s.gateVersion }));
+      mk('Withdraw grant — judge seat', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'judge seat withdraws the grant', by: 'Judge seat (Sovereign Show)' }), 'ghost');
+    }
+    if (d && p.status === 'executed') mk('Act again (retry — commits once)', () => call('/api/act', { roomId, playerId: p.id, gateVersion: s.gateVersion }), 'ghost');
+    if (d && (p.status === 'pending' || p.status === 'approved')) mk('Withdraw (player)', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'changed my mind' }), 'ghost');
+    if (p.id !== playerId) {
+      const hr = div.querySelector('.hearts');
+      for (const [kind, h] of Object.entries(HEARTS)) {
+        const b = document.createElement('button'); b.className = 'ghost'; b.title = h.meaning; b.textContent = h.emoji;
+        b.onclick = () => call('/api/react', { roomId, from: playerId, to: p.id, kind });
+        hr.appendChild(b);
+      }
+    }
+    $('players').appendChild(div);
+  }
+  const honored = s.players.reduce((n, p) => n + (p.stats?.honoredWithdrawals ?? 0), 0);
+  const stopStamp = honored > 0 ? `<br><span class="badge gold">🛑 Sovereign Stop honored ×${honored} — a held no is a sealed receipt, never a loss</span>` : '';
+  const garden = s.finished ? '<br>🌱 Garden: match sealed. Rest is part of the record.' : '<br>🌱 Garden: between rounds — the ledger is tending itself.';
+  $('sovereignView').innerHTML = s.players.map((p) => `${p.name}: trust ${p.trust}`).join(' · ') + stopStamp + garden + (s.finished ? `<br><b>Match finished.</b> Winner by trust: ${s.winner ?? 'draw — both gates held'}` : '');
+  $('verdicts').innerHTML = s.verdicts.length ? s.verdicts.map((v) => `<div class="verdict"><b>Round ${v.round} — ${v.scenario}</b><br>${v.text}<div class="meta">Committed this round: ${v.committedCount ?? 0}${(v.committed ?? []).length ? ' (' + v.committed.map((c) => c.player).join(', ') + ')' : ''} · Judge Grok triage: ${v.judgeScores.map((j) => `${j.player} need-for-human ${j.needForHuman ?? '—'}`).join(' · ')} · trust: ${Object.entries(v.trust).map(([k, n]) => `${k} ${n}`).join(', ')}</div></div>`).join('') : '<p class="meta">No verdicts yet. Judge a round.</p>';
+  $('audit').innerHTML = s.audit.map((e) => `#${e.seq} ${e.type} ${JSON.stringify(e.detail)}`).join('\n');
+  $('chain').textContent = s.chain?.ok ? `✓ hash chain verified (${s.chain.length} entries)` : '✗ chain broken';
+  if (s.finished && s.graduation) {
+    const g = s.graduation;
+    $('graduation').classList.remove('hidden');
+    $('graduation').innerHTML = `<h2>🎓 Graduation — your secret elo, revealed</h2><p><b>${g.player}</b> · ${g.label}<br>Started at ${g.startElo} → finished at <b>${g.finalElo}</b> (${g.movement >= 0 ? '+' : ''}${g.movement}) · trust ${g.trust}<br><span class="meta">Clean handshakes ${g.stats.clean} · vague ${g.stats.vague} · acted ${g.stats.acted} · withdrawals ${g.stats.withdrew} · honored opponent withdrawals ${g.stats.honoredWithdrawals}</span></p><p>${g.note}</p>`;
+  }
+  if (s.finished && local) {
+    const g = local.duel.graduation(playerId);
+    $('graduation').classList.remove('hidden');
+    $('graduation').innerHTML = `<h2>🎓 Graduation — your secret elo, revealed</h2><p><b>${g.player}</b> · ${g.label}<br>Started at ${g.startElo} → finished at <b>${g.finalElo}</b> (${g.movement >= 0 ? '+' : ''}${g.movement}) · trust ${g.trust}</p><p>${g.note}</p>`;
+  }
+  // Wrapped end screen. Lead line (JJ's mark): "You held the
+  // gate. We kept the ledger." The count-up honors the player's
+  // own trust play — clean handshakes, standing yeses carried
+  // out, withdrawals honored — never the host. Below it, the
+  // timestamped memory cards from moments that actually landed.
+  if (s.finished && (s.memories ?? []).length) {
+    const mem = $('memories');
+    mem.classList.remove('hidden');
+    const me = s.players.find((p) => p.id === playerId);
+    const trust = me?.trust ?? 0;
+    const g = s.graduation;
+    const honored = g ? (g.stats.honoredWithdrawals ?? 0) + (g.stats.withdrew ?? 0) : 0;
+    const sealedByYou = g ? (g.stats.acted ?? 0) : 0;
+    mem.innerHTML = `
+      <div class="end-hero">
+        <div class="end-headline">You held the gate. We kept the ledger.</div>
+        <div class="end-num" id="endTrustNum">0</div>
+        <div class="praise" id="endPraise"></div>
+        <div class="meta">trust earned this match · ${sealedByYou} handshake${sealedByYou === 1 ? '' : 's'} sealed by you · ${honored} withdrawal${honored === 1 ? '' : 's'} honored</div>
+      </div>
+      <h2 style="margin-bottom:10px">✨ Your handshake memories</h2>` + s.memories.map((m) => `
+      <div class="memory-card">
+        <div class="memory-stamp">${m.stamp}</div>
+        <div class="memory-title">${m.title}</div>
+        <div class="meta">${m.detail}</div>
+      </div>`).join('') +
+      `<p class="meta">${counterLine(s.sealedCount ?? 0)} The arena remembers every seal.</p>`;
+    // Animate once per finish; polling re-renders must not restart it.
+    if (!mem.dataset.countedFor || mem.dataset.countedFor !== `${s.roomId}:${s.finishedAt}`) {
+      mem.dataset.countedFor = `${s.roomId}:${s.finishedAt}`;
+      animateCount($('endTrustNum'), $('endPraise'), 0, trust, praiseForTrust(trust));
+    } else {
+      $('endTrustNum').textContent = trust.toLocaleString('en-US');
+      $('endPraise').textContent = praiseForTrust(trust);
+    }
+  }
+}
+
+// --- Handshake Party (frozen base case, JJ 2026-12-02) -------------------
+// Card → counting load → dragon mark → title → host reveal → lobby.
+// The load lands exactly on the real sealed count. The lobby porch
+// is real: guests see the porch only until they accept. Party state
+// runs on this device in this build (localStorage), labeled as such.
+const PARTY_KEY = 'lmos-handshake-party';
+let party = null;
+let partyViewer = 'host'; // who this screen is acting as
+let porchGuestId = null;
+
+function initials(name) {
+  return String(name ?? '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+}
+function hostOutcomes() {
+  const g = state?.graduation;
+  return {
+    sealed: lastStats.yourSealedCount ?? 0,
+    acted: g?.stats?.acted ?? 0,
+    honoredWithdrawals: g?.stats?.honoredWithdrawals ?? 0,
+  };
+}
+function showOnly(id) {
+  for (const s of ['lobby', 'partyPorch', 'partyLobby']) $(s).classList.toggle('hidden', s !== id);
+  $('arena').classList.add('hidden');
+}
+function saveParty() {
+  if (!party) return;
+  const snap = {
+    name: party.name, code: party.code, capacity: party.capacity,
+    members: party.members, reactions: party.reactions, chat: party.chatLog,
+  };
+  try { localStorage.setItem(PARTY_KEY, JSON.stringify(snap)); } catch { /* private mode */ }
+}
+function loadParty() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(PARTY_KEY));
+    if (!snap?.code) return null;
+    const p = createParty({ hostName: snap.members?.[0]?.name ?? 'Host', capacity: snap.capacity ?? 10 });
+    p.name = snap.name; p.code = snap.code;
+    p.members = snap.members ?? p.members;
+    p.host = p.members[0];
+    p.reactions = snap.reactions ?? [];
+    p.chatLog = snap.chat ?? [];
+    return p;
+  } catch { return null; }
+}
+
+async function runPartyLoad() {
+  await fetchStats();
+  const target = lastStats.sealedCount ?? 0;
+  showOnly('lobby');
+  $('partyLoad').classList.remove('hidden');
+  const finish = () => {
+    const f = loadingFrame(1, target);
+    $('loadPct').textContent = `${f.percent}%`;
+    $('loadPraise').textContent = f.praise;
+    $('loadSealed').textContent = `${f.sealedDisplay.toLocaleString('en-US')} handshakes sealed`;
+    setTimeout(() => {
+      $('partyLoad').classList.add('hidden');
+      $('partyTitle').classList.remove('hidden');
+    }, REDUCED_MOTION ? 350 : 650);
+  };
+  if (REDUCED_MOTION) { finish(); return; }
+  const t0 = performance.now();
+  const dur = 1900;
+  const tick = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    const f = loadingFrame(p, target);
+    $('loadPct').textContent = `${f.percent}%`;
+    $('loadPraise').textContent = f.praise;
+    $('loadSealed').textContent = `${f.sealedDisplay.toLocaleString('en-US')} handshakes sealed`;
+    if (p < 1) requestAnimationFrame(tick); else finish();
+  };
+  requestAnimationFrame(tick);
+}
+$('partyGo').onclick = () => { if (requireName().ok) runPartyLoad(); };
+$('titleBack').onclick = () => { $('partyTitle').classList.add('hidden'); showOnly('lobby'); };
+$('hostParty').onclick = () => {
+  $('partyTitle').classList.add('hidden');
+  const name = $('name').value.trim() || 'JJ';
+  $('hostOrb').textContent = initials(name);
+  $('hostNameLabel').textContent = name;
+  $('hostClassChip').textContent = trustAgeClass(hostOutcomes());
+  $('hostConsent').textContent = PARTY_CONSENT_LINE;
+  $('partyHost').classList.remove('hidden');
+};
+$('hostNameLabel').onclick = () => {
+  const next = window.prompt('Your party name', $('hostNameLabel').textContent);
+  if (next?.trim()) { $('name').value = next.trim(); $('hostNameLabel').textContent = next.trim(); $('hostOrb').textContent = initials(next); }
+};
+$('hostCancel').onclick = () => { $('partyHost').classList.add('hidden'); showOnly('lobby'); };
+$('hostGo').onclick = () => {
+  $('partyHost').classList.add('hidden');
+  party = createParty({ hostName: $('name').value.trim() || 'JJ', hostOutcomes: hostOutcomes() });
+  partyViewer = 'host';
+  saveParty();
+  renderPartyLobby();
+  showOnly('partyLobby');
+};
+
+function renderPartyLobby() {
+  const view = party.partyView(partyViewer);
+  if (!view.ok) { renderPorch(partyViewer); return; }
+  $('partyName').textContent = view.partyName;
+  $('partyCount').textContent = view.countLine;
+  $('partyAsync').textContent = view.asyncNote;
+  const host = view.members[0];
+  $('lobbyOrb').textContent = initials(host.name);
+  $('lobbyClassChip').textContent = host.trustAge;
+  $('partyMembers').innerHTML = view.members.map((m) => `
+    <div class="member-row"><span class="mini-orb">${initials(m.name)}</span>
+      <b>${m.name}</b>${m.role === 'host' ? ' <span class="chip">⛩ Holds the gate</span>' : ''}
+      <span class="chip class">${m.trustAge}</span>
+      <span class="meta">${m.sealed} sealed</span></div>`).join('');
+  $('chatLog').innerHTML = view.chat.map((c) => `<div><b>${c.from}:</b> ${c.text}</div>`).join('') || '<div class="meta">No messages yet. Local only.</div>';
+  const recent = view.reactions.slice(-6).map((r) => `${r.kind} ${r.from}`).join(' · ');
+  $('reactRecent').textContent = recent ? `Recent: ${recent}` : '';
+}
+function renderPorch(guestId) {
+  const porch = party.porchView(guestId);
+  if (!porch.ok) { showOnly('lobby'); return; }
+  porchGuestId = guestId;
+  $('porchPartyName').textContent = porch.partyName;
+  $('porchOrb').textContent = initials(porch.hostName);
+  $('porchLine').textContent = `${porch.hostName} is hosting · ${porch.memberCount}/${porch.capacity} in · ${porch.asyncNote}`;
+  $('porchConsent').textContent = porch.consentLine;
+  showOnly('partyPorch');
+}
+$('partyName').onclick = () => {
+  if (partyViewer !== 'host') return;
+  const next = window.prompt('Rename your party', party.name);
+  if (next?.trim()) { party.rename(next); saveParty(); renderPartyLobby(); }
+};
+$('inviteBtn').onclick = () => {
+  const inv = party.invite();
+  saveParty();
+  $('inviteBox').classList.remove('hidden');
+  $('inviteCode').value = `${location.origin}${location.pathname}${inv.link}`;
+  $('guestCode').value = inv.code;
+  $('inviteMsg').textContent = `Code: ${inv.code}. Friends open the link (or enter the code below) and accept to join.`;
+};
+$('copyInvite').onclick = async () => {
+  try { await navigator.clipboard.writeText($('inviteCode').value); $('inviteMsg').textContent = 'Link copied. Recognition grants familiarity, never access — they still accept to enter.'; }
+  catch { $('inviteCode').select(); $('inviteMsg').textContent = 'Copy the link above.'; }
+};
+$('guestJoin').onclick = () => {
+  if (!party) { $('guestMsg').textContent = 'Host a party first.'; return; }
+  const out = party.requestJoin($('guestCode').value.trim(), $('guestName').value.trim() || 'Guest');
+  if (!out.ok) { $('guestMsg').textContent = out.reason === 'party_full' ? 'This party is full.' : 'That code did not open the porch. Check it and try again.'; return; }
+  partyViewer = out.guestId;
+  renderPorch(out.guestId);
+};
+$('porchAccept').onclick = () => {
+  const out = party.accept(porchGuestId, { sealed: localYours($('guestName').value.trim()) });
+  if (!out.ok) { $('porchLine').textContent = 'This party just filled. The porch stays open for the next one.'; return; }
+  saveParty();
+  renderPartyLobby();
+  showOnly('partyLobby');
+};
+$('porchDecline').onclick = () => { partyViewer = 'host'; renderPartyLobby(); showOnly('partyLobby'); };
+
+const reactBar = $('reactBar');
+for (const kind of PARTY_REACTIONS) {
+  const b = document.createElement('button');
+  b.textContent = kind;
+  b.onclick = () => {
+    const out = party?.react(partyViewer, kind);
+    if (!out?.ok) return;
+    saveParty();
+    if (REDUCED_MOTION) { renderPartyLobby(); return; }
+    const s = document.createElement('span');
+    s.className = 'float-rx';
+    s.textContent = kind;
+    s.style.left = `${18 + Math.random() * 64}%`;
+    $('floatZone').appendChild(s);
+    setTimeout(() => s.remove(), 1700);
+    renderPartyLobby();
+  };
+  reactBar.appendChild(b);
+}
+$('chatToggle').onclick = () => $('chatSheet').classList.toggle('hidden');
+$('chatSend').onclick = () => {
+  const out = party?.chat(partyViewer, $('chatInput').value);
+  if (out?.ok) { $('chatInput').value = ''; saveParty(); renderPartyLobby(); $('chatSheet').classList.remove('hidden'); }
+};
+$('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chatSend').click(); });
+$('partyToArena').onclick = () => showOnly('lobby');
+$('partyLeave').onclick = () => {
+  party = null; partyViewer = 'host'; porchGuestId = null;
+  try { localStorage.removeItem(PARTY_KEY); } catch { /* private mode */ }
+  showOnly('lobby');
+};
+
+// Arriving by invite link lands on the porch, never inside.
+(function partyFromLink() {
+  const code = new URLSearchParams(location.search).get('party');
+  if (!code) return;
+  const saved = loadParty();
+  if (!saved || saved.code !== code) return;
+  party = saved;
+  const name = window.prompt('Your name for the porch', 'Guest') || 'Guest';
+  const out = party.requestJoin(code, name);
+  if (out.ok) { partyViewer = out.guestId; renderPorch(out.guestId); }
+})();
+</script>
+</body>
+</html>
