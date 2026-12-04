@@ -109,12 +109,14 @@
   .trust-step { flex:1 1 120px; border:1px dashed var(--line); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--dim); }
   .trust-step b { color:var(--gold); display:block; font-size:13px; }
   .trust-arrow { align-self:center; color:var(--dim); }
-  .walk-overlay { position:fixed; inset:0; background:rgba(8,6,16,.94); z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
-  .walk-stage { font-size:min(20vw,110px); line-height:1.1; min-height:130px; display:flex; align-items:center; justify-content:center; }
-  .walk-title { font-size:26px; font-weight:800; margin:10px 0 4px; }
-  .walk-line { color:var(--dim); max-width:52ch; margin:0 auto; }
-  .walk-dots { margin:16px 0 4px; letter-spacing:6px; color:var(--dim); }
-  .walk-dots .on { color:var(--gold); }
+  .walk-overlay { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; background:#07050f; background-image:radial-gradient(60% 45% at 50% 38%, rgba(139,92,246,.34), rgba(139,92,246,0) 70%), radial-gradient(45% 32% at 50% 72%, rgba(212,175,55,.18), rgba(212,175,55,0) 70%); animation:walkglow 5s ease-in-out infinite alternate; }
+  @keyframes walkglow { from { background-position:50% 36%, 50% 74%; } to { background-position:50% 42%, 50% 68%; } }
+  .walk-stage { font-size:min(24vw,120px); line-height:1.1; min-height:140px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 0 26px var(--walk-accent,#8b5cf6)); transition:filter .4s ease; }
+  .walk-title { font-size:clamp(24px,6vw,32px); font-weight:800; margin:10px 0 4px; color:var(--walk-accent,#f5f2ea); transition:color .4s ease; }
+  .walk-line { color:#cfc9e0; max-width:52ch; margin:0 auto; font-size:clamp(15px,4vw,17px); line-height:1.55; }
+  .walk-dots { margin:18px 0 4px; letter-spacing:6px; color:#5b5470; font-size:15px; }
+  .walk-dots .on { color:var(--walk-accent,#d4af37); text-shadow:0 0 10px var(--walk-accent,#d4af37); }
+  @media (max-width:480px) { .walk-overlay { padding:18px 16px; } .walk-stage { min-height:118px; } }
   .walk-invert { filter:invert(1) hue-rotate(180deg); }
   .walk-invert-note { color:#ff9d94; font-weight:700; }
   .heart-burst { position:absolute; font-size:22px; pointer-events:none; animation:floatup 1.4s ease-out forwards; }
@@ -122,6 +124,8 @@
   #checkOut, #players { position:relative; }
   @media (prefers-reduced-motion: reduce) { .class-card { transition:none; } .class-card:hover { transform:none; } .heart-burst { animation:none; opacity:1; } }
 .walk-overlay.hidden,.party-overlay.hidden{display:none !important;}
+  .wrapped-kicker { letter-spacing:.22em; text-transform:uppercase; font-size:12px; font-weight:800; color:var(--gold); margin-bottom:8px; }
+  .wrapped-next { margin-top:14px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:linear-gradient(135deg, rgba(139,92,246,.16), rgba(212,175,55,.10)); }
 </style>
 </head>
 <body>
@@ -519,18 +523,19 @@ $('classPath').onchange = fillTiers; tierSel.onchange = blurb; fillTiers();
 
 // --- Walkthrough: four beats + the inversion troll -----------------
 const WALK_STEPS = [
-  { stage: '🤝', title: 'Pick your class', line: 'Window-shop the cards. Your label is a costume; the arena seats you by your handshakes.' },
-  { stage: '💚', title: 'Seal a handshake', line: 'Declare what, why, and what it touches. Clean handshakes earn trust. Vague ones teach, never shame.' },
-  { stage: '⛩', title: 'Hold the gate', line: 'Consent is checked at the moment of the write. Withdraw, and the stale yes dies instantly. An old yes is not a standing yes.' },
-  { stage: '🐲', title: 'Keep the ledger', line: 'Every seal lands in the count, exactly once. You held the gate. We kept the ledger.' },
-  { stage: '🪞', title: 'The inversion trick', line: 'This is the inverted arena: labels seat you, ratings are public, old yeses rule forever.', invert: true },
-  { stage: '🐉', title: 'Nah. We run it the other way.', line: 'Recognition grants familiarity, never access. Now go seal something real.' },
+  { stage: '🤝', title: 'Pick your class', accent: '#7dd3fc', line: 'Window-shop the cards. Your label is a costume; the arena seats you by your handshakes.' },
+  { stage: '💚', title: 'Seal a handshake', accent: '#4ade80', line: 'Declare what, why, and what it touches. Clean handshakes earn trust. Vague ones teach, never shame.' },
+  { stage: '⛩', title: 'Hold the gate', accent: '#f0abfc', line: 'Consent is checked at the moment of the write. Withdraw, and the stale yes dies instantly. An old yes is not a standing yes.' },
+  { stage: '🐲', title: 'Keep the ledger', accent: '#fbbf24', line: 'Every seal lands in the count, exactly once. You held the gate. We kept the ledger.' },
+  { stage: '🪞', title: 'The inversion trick', accent: '#f87171', line: 'This is the inverted arena: labels seat you, ratings are public, old yeses rule forever.', invert: true },
+  { stage: '🐉', title: 'Nah. We run it the other way.', accent: '#a78bfa', line: 'Recognition grants familiarity, never access. Now go seal something real.' },
 ];
 let walkIdx = 0;
 let walkTimer = null;
 function renderWalk() {
   const step = WALK_STEPS[walkIdx];
   $('walkStage').textContent = step.stage;
+  $('walkthrough').style.setProperty('--walk-accent', step.accent ?? '#8b5cf6');
   $('walkTitle').textContent = step.title;
   $('walkLine').textContent = step.line;
   $('walkDots').innerHTML = WALK_STEPS.map((_, i) => `<span class="${i === walkIdx ? 'on' : ''}">●</span>`).join('');
@@ -764,6 +769,7 @@ function render(s) {
     const sealedByYou = g ? (g.stats.acted ?? 0) : 0;
     mem.innerHTML = `
       <div class="end-hero">
+        <div class="wrapped-kicker">rr:2026 · your gate, wrapped</div>
         <div class="end-headline">You held the gate. We kept the ledger.</div>
         <div class="end-num" id="endTrustNum">0</div>
         <div class="praise" id="endPraise"></div>
@@ -775,7 +781,8 @@ function render(s) {
         <div class="memory-title">${m.title}</div>
         <div class="meta">${m.detail}</div>
       </div>`).join('') +
-      `<p class="meta">${counterLine(s.sealedCount ?? 0)} The arena remembers every seal.</p>`;
+      `<p class="meta">${counterLine(s.sealedCount ?? 0)} The arena remembers every seal.</p>
+      <div class="wrapped-next"><b>2027, loading.</b> Same gate, deeper receipts: cell replacement, the rule store, federation. Shorten the road, never shorten the gate.</div>`;
     // Animate once per finish; polling re-renders must not restart it.
     if (!mem.dataset.countedFor || mem.dataset.countedFor !== `${s.roomId}:${s.finishedAt}`) {
       mem.dataset.countedFor = `${s.roomId}:${s.finishedAt}`;
