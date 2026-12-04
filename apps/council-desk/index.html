@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Council Desk — Gatehouse demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#12101c; --card:#1d1a2e; --line:#35304f; --txt:#ece9f7; --dim:#a49ec4; --acc:#8b6ff0; --ok:#4cc38a; --bad:#e5534b; --warn:#e3b341; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:20px 24px 8px; }
+  h1 { margin:0; font-size:22px; } .sub { color:var(--dim); margin-top:4px; max-width:70ch; }
+  main { display:grid; grid-template-columns: 1.2fr 1fr; gap:16px; padding:16px 24px 32px; }
+  @media (max-width: 900px){ main{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 4px; }
+  input[type=text] { width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); background:#151327; color:var(--txt); }
+  .factors { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; margin-top:8px; font-size:14px; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); font-weight:500; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .req { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .req .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .badge.human { color:var(--warn); border-color:var(--warn); }
+  .badge.executed { color:var(--ok); border-color:var(--ok); }
+  .badge.denied, .badge.withdrawn, .badge.refused { color:var(--bad); border-color:var(--bad); }
+  .score { font-variant-numeric: tabular-nums; }
+  .audit { font:12px/1.6 ui-monospace, monospace; max-height:420px; overflow:auto; white-space:pre-wrap; color:var(--dim); }
+  .audit b { color:var(--txt); }
+  .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:12px; display:none; }
+  .meta { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏛️ Council Desk</h1>
+  <p class="sub">Same gate as the Arena, <b>different job — not a reskin</b>. The Arena is a two-player consent game; this desk has one job: a reviewer approves or refuses <b>one exact change to a synthetic record</b>, and the record itself is the receipt. Approve and execute, and the record shows the new value exactly once — retry the execute and it still shows one committed change. Withdraw before execute, and the record never moves. <span class="meta" id="gateMeta"></span></p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Synthetic record — season roster <span class="badge">demo data only</span></h2>
+      <div id="record"></div>
+      <p class="meta" id="committedMeta"></p>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Propose one exact change</h2>
+      <div class="banner" id="banner"></div>
+      <label>Record field</label>
+      <select id="field" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#151327;color:var(--txt)">
+        <option value="seats">Long Table seats</option>
+        <option value="channel">Announcement channel</option>
+        <option value="prizePool">Prize pool credits</option>
+      </select>
+      <label>Proposed new value (exact)</label>
+      <input type="text" id="newValue" value="9">
+      <p class="meta">Exact change: <b id="changePreview">—</b></p>
+      <label>Risk factors</label>
+      <div class="factors" id="factors">
+        <label><input type="checkbox" value="irreversible"> Irreversible</label>
+        <label><input type="checkbox" value="externalEffect" checked> External effect</label>
+        <label><input type="checkbox" value="novelty"> First time</label>
+        <label><input type="checkbox" value="ambiguity"> Ambiguous instructions</label>
+        <label><input type="checkbox" value="blastRadius" checked> Wide blast radius</label>
+        <label>Amount $ <input type="text" id="amount" value="0" size="6"></label>
+      </div>
+      <div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button id="propose">Propose to gate</button>
+        <button class="ghost" id="demo">▶ Run the Withdrawal Rule demo</button>
+      </div>
+      <p class="meta">Score preview: <span class="score" id="preview">—</span> (≥70 means a human must decide; agents cannot approve it)</p>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Requests</h2>
+      <div id="requests"><p class="meta">No requests yet. Propose one above.</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>Audit trail (append-only, hash-chained)</h2>
+      <div class="audit" id="audit"></div>
+      <p class="meta" id="chain"></p>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { createGate, scoreNeedForHuman } from '../../packages/gate-core/src/index.js';
+
+const gate = createGate({ id: 'council-gate', title: 'Council approval gate', threshold: 70 });
+const $ = (id) => document.getElementById(id);
+
+// The synthetic record. Demo data only — no real council material.
+// A proposal names one field and one exact new value; execution
+// applies that change once, and the record is the receipt.
+const RECORD_LABELS = { seats: 'Long Table seats', channel: 'Announcement channel', prizePool: 'Prize pool credits' };
+const record = { seats: '8', channel: '#season-announcements', prizePool: '1000' };
+const pendingChanges = new Map(); // requestId -> { field, from, to }
+
+function changePreview() {
+  const field = $('field').value;
+  $('changePreview').textContent = `${RECORD_LABELS[field]}: ${record[field]} → ${$('newValue').value || '∅'}`;
+}
+$('field').addEventListener('input', changePreview);
+$('newValue').addEventListener('input', changePreview);
+
+function applyChange(req) {
+  const c = pendingChanges.get(req.id);
+  if (!c) return null;
+  record[c.field] = c.to;
+  return { field: c.field, from: c.from, to: c.to };
+}
+
+function readFactors() {
+  const f = {};
+  document.querySelectorAll('#factors input[type=checkbox]').forEach((c) => { if (c.checked) f[c.value] = true; });
+  const amt = Number($('amount').value) || 0;
+  if (amt > 0) f.financialImpact = amt;
+  return f;
+}
+function preview() {
+  const { score, reasons } = scoreNeedForHuman(readFactors());
+  $('preview').textContent = `${score}/100 ${score >= 70 ? '— human required' : '— agent-approvable'} (${reasons.join(', ') || 'no factors'})`;
+}
+document.querySelectorAll('#factors input').forEach((el) => el.addEventListener('input', preview));
+preview();
+
+function banner(msg) { const b = $('banner'); b.textContent = msg; b.style.display = msg ? 'block' : 'none'; }
+
+function render() {
+  $('gateMeta').textContent = `Gate version: ${gate.version} · threshold: ${gate.threshold}`;
+  $('record').innerHTML = Object.entries(record).map(([k, v]) => `<div class="req"><b>${RECORD_LABELS[k]}</b> <span class="badge executed">${v}</span></div>`).join('');
+  const snap = gate.snapshot();
+  $('committedMeta').textContent = `Committed changes on this record: ${snap.committedCount}${snap.committedCount ? ' — ' + snap.committedChanges.map((c) => c.title).join('; ') : ' — the record has not moved'}. Reload-safe: this count comes from the gate ledger, not the page.`;
+  changePreview();
+  const list = [...gate.requests.values()];
+  $('requests').innerHTML = list.length ? '' : '<p class="meta">No requests yet. Propose one above.</p>';
+  for (const r of list) {
+    const div = document.createElement('div');
+    div.className = 'req';
+    div.innerHTML = `<b>${r.title}</b> <span class="badge ${r.status}">${r.status}</span>
+      <span class="badge ${r.needsHuman ? 'human' : ''}">score ${r.score}${r.needsHuman ? ' · human required' : ''}</span>
+      <span class="badge">proposed under gate v${r.gateVersion}</span>
+      <div class="meta">${r.scoreReasons.join(' · ') || 'no risk factors'}${r.decidedBy ? ` · decided by ${r.decidedBy}` : ''}</div>
+      <div class="row"></div>`;
+    const row = div.querySelector('.row');
+    const mk = (label, fn, ghost) => { const b = document.createElement('button'); b.textContent = label; if (ghost) b.className = 'ghost'; b.onclick = fn; row.appendChild(b); };
+    if (r.status === 'pending') {
+      mk('Approve (JJ)', () => act(gate.approve(r.id, { by: 'JJ', kind: 'human' })));
+      mk('Approve as agent', () => act(gate.approve(r.id, { by: 'Neon', kind: 'agent' })), true);
+      mk('Deny', () => act(gate.deny(r.id, { by: 'JJ' })), true);
+    }
+    if (r.status === 'approved') {
+      mk('Execute exact change', () => act(gate.execute(r.id, { effect: applyChange })));
+      mk('Withdraw consent', () => act(gate.withdraw(r.id, { by: 'JJ', reason: 'changed my mind' })), true);
+    }
+    if (r.status === 'executed') {
+      mk('Execute again (retry — commits once)', () => act(gate.execute(r.id, { effect: applyChange })), true);
+    }
+    if (r.status === 'withdrawn') {
+      mk('Try execute anyway (stale tab)', () => act(gate.execute(r.id, { expectedVersion: r.approvedAtVersion ?? r.gateVersion, effect: applyChange })), true);
+    }
+    $('requests').appendChild(div);
+  }
+  $('audit').innerHTML = gate.audit.entries.map((e) => `#${e.seq} <b>${e.type}</b> ${JSON.stringify(e.detail)}`).join('\n');
+  const v = gate.audit.verifyChain();
+  $('chain').textContent = v.ok ? `✓ hash chain verified (${v.length} entries)` : `✗ chain broken at #${v.atSeq}: ${v.reason}`;
+}
+function act(res) {
+  if (res.alreadyExecuted) banner('Already committed — the record shows this change once, and the retry changed nothing.');
+  else banner(res.ok ? '' : `Refused: ${res.reason}. The gate held; the record did not move.`);
+  render();
+}
+
+function proposeChange(field, to, proposedBy) {
+  const from = record[field];
+  const r = gate.propose({ title: `Change ${RECORD_LABELS[field]}: ${from} → ${to}`, factors: readFactors(), proposedBy });
+  pendingChanges.set(r.id, { field, from, to });
+  return r;
+}
+
+$('propose').onclick = () => { proposeChange($('field').value, $('newValue').value || '∅', 'Neon (orchestrator)'); banner(''); render(); };
+$('demo').onclick = () => {
+  const r = proposeChange('seats', '9', 'Esther Bae');
+  const v = gate.version;
+  gate.approve(r.id, { by: 'JJ', kind: 'human' });
+  gate.withdraw(r.id, { by: 'JJ', reason: 'demo: JJ changes his mind' });
+  const res = gate.execute(r.id, { expectedVersion: v, effect: applyChange });
+  banner(`Withdrawal Rule demo: exact change approved under gate v${v}, consent withdrawn (gate now v${gate.version}), stale execute → ${res.ok ? 'EXECUTED (bug!)' : `refused (${res.reason})`}. Record still shows seats = ${record.seats}; committed changes: ${gate.snapshot().committedCount}. An old yes is not a standing yes.`);
+  render();
+};
+render();
+</script>
+</body>
+</html>
