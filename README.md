@@ -30,7 +30,7 @@ An AI council proposes. The human sovereign gate decides. Approvals bind to exac
 
 The demo is open to everyone. No account, no signup, no wall:
 
-**▶ Live demo: deploying now.** The public, no-login demo (solo mode against a simulated council) goes live as soon as the deploy finishes. Until then, the [Quickstart](#-quickstart) below runs the full arena locally in about a minute — same game, same gate.
+**[▶ Play Mark & Seal](https://lmos-handshake-arena.onrender.com)** — public, no login, solo mode against a simulated council. First load after a quiet spell may take ~30 seconds while the free tier wakes up; the [Quickstart](#-quickstart) runs it locally in about a minute either way.
 
 Your first win is your first honored mark.
 
