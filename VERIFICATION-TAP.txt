@@ -1,0 +1,316 @@
+TAP version 13
+# Subtest: UNCUTTABLE 1a (server): standing yes commits once; act retry replays; reload shows one committed change
+ok 1 - UNCUTTABLE 1a (server): standing yes commits once; act retry replays; reload shows one committed change
+  ---
+  duration_ms: 1111.199732
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (server): ≥70 act without a human mark is refused server-side; reload shows zero committed
+ok 2 - HUMAN-GATE (server): ≥70 act without a human mark is refused server-side; reload shows zero committed
+  ---
+  duration_ms: 259.589541
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (server): a stale human mark is refused server-side after the version moves
+ok 3 - HUMAN-GATE (server): a stale human mark is refused server-side after the version moves
+  ---
+  duration_ms: 517.641311
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1b (server): stale tab rejected server-side after withdrawal; reload shows zero committed changes
+ok 4 - UNCUTTABLE 1b (server): stale tab rejected server-side after withdrawal; reload shows zero committed changes
+  ---
+  duration_ms: 235.045903
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (council-desk): missing and agent marks fail closed — the record does not move
+ok 5 - HUMAN-GATE (council-desk): missing and agent marks fail closed — the record does not move
+  ---
+  duration_ms: 5.387496
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (council-desk): a stale human mark fails closed — the record does not move
+ok 6 - HUMAN-GATE (council-desk): a stale human mark fails closed — the record does not move
+  ---
+  duration_ms: 2.393338
+  type: 'test'
+  ...
+# Subtest: happy path: propose → approve → execute
+ok 7 - happy path: propose → approve → execute
+  ---
+  duration_ms: 48.494243
+  type: 'test'
+  ...
+# Subtest: high score requires a human approver
+ok 8 - high score requires a human approver
+  ---
+  duration_ms: 3.32066
+  type: 'test'
+  ...
+# Subtest: Withdrawal Rule: approve, withdraw, execute is refused
+ok 9 - Withdrawal Rule: approve, withdraw, execute is refused
+  ---
+  duration_ms: 3.34731
+  type: 'test'
+  ...
+# Subtest: withdrawal stales other approvals granted under the old version
+ok 10 - withdrawal stales other approvals granted under the old version
+  ---
+  duration_ms: 1.007469
+  type: 'test'
+  ...
+# Subtest: executed actions cannot be withdrawn (no silent undo)
+ok 11 - executed actions cannot be withdrawn (no silent undo)
+  ---
+  duration_ms: 1.11602
+  type: 'test'
+  ...
+# Subtest: deny blocks execution
+ok 12 - deny blocks execution
+  ---
+  duration_ms: 1.24114
+  type: 'test'
+  ...
+# Subtest: audit chain verifies and detects tampering
+ok 13 - audit chain verifies and detects tampering
+  ---
+  duration_ms: 24.507019
+  type: 'test'
+  ...
+# Subtest: scoring: zero factors → 0; max factors → ≤100 with reasons
+ok 14 - scoring: zero factors → 0; max factors → ≤100 with reasons
+  ---
+  duration_ms: 9.795038
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1a: a standing yes commits exactly once, even when act is retried
+ok 15 - UNCUTTABLE 1a: a standing yes commits exactly once, even when act is retried
+  ---
+  duration_ms: 12.246471
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1b: withdrawal before commit blocks the old yes, even from a stale tab
+ok 16 - UNCUTTABLE 1b: withdrawal before commit blocks the old yes, even from a stale tab
+  ---
+  duration_ms: 5.010523
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1b (sibling): withdrawal stales a sibling approval; stale tab and fresh tab both refused
+ok 17 - UNCUTTABLE 1b (sibling): withdrawal stales a sibling approval; stale tab and fresh tab both refused
+  ---
+  duration_ms: 2.568749
+  type: 'test'
+  ...
+# Subtest: committed means committed: withdrawal after commit is refused and the ledger keeps the change
+ok 18 - committed means committed: withdrawal after commit is refused and the ledger keeps the change
+  ---
+  duration_ms: 1.111472
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE 1: missing mark fails closed — needs-human action cannot execute while pending
+ok 19 - HUMAN-GATE 1: missing mark fails closed — needs-human action cannot execute while pending
+  ---
+  duration_ms: 1.018933
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE 2: an agent mark is not a human mark — agent approval refused, execute still fails closed
+ok 20 - HUMAN-GATE 2: an agent mark is not a human mark — agent approval refused, execute still fails closed
+  ---
+  duration_ms: 1.362228
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE 3: stale human mark fails closed — version moved, execution refused until a fresh mark
+ok 21 - HUMAN-GATE 3: stale human mark fails closed — version moved, execution refused until a fresh mark
+  ---
+  duration_ms: 2.314933
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE 4: execute re-checks the mark — an approval record without a human kind cannot run
+ok 22 - HUMAN-GATE 4: execute re-checks the mark — an approval record without a human kind cannot run
+  ---
+  duration_ms: 0.942923
+  type: 'test'
+  ...
+# Subtest: P1: a stale approval never executes
+ok 23 - P1: a stale approval never executes
+  ---
+  duration_ms: 71.598749
+  type: 'test'
+  ...
+# Subtest: P2: audit chain verifies after any sequence of operations
+ok 24 - P2: audit chain verifies after any sequence of operations
+  ---
+  duration_ms: 27.062162
+  type: 'test'
+  ...
+# Subtest: P3: score is always within 0–100
+ok 25 - P3: score is always within 0–100
+  ---
+  duration_ms: 12.863631
+  type: 'test'
+  ...
+# Subtest: P4: agent can never approve a needs-human request
+ok 26 - P4: agent can never approve a needs-human request
+  ---
+  duration_ms: 51.114857
+  type: 'test'
+  ...
+# Subtest: P10 (HUMAN-GATE): a needs-human action executes only under a present, current human mark
+ok 27 - P10 (HUMAN-GATE): a needs-human action executes only under a present, current human mark
+  ---
+  duration_ms: 98.426636
+  type: 'test'
+  ...
+# Subtest: P8: retries never double-commit — effect runs at most once, ledger holds at most one change per request
+ok 28 - P8: retries never double-commit — effect runs at most once, ledger holds at most one change per request
+  ---
+  duration_ms: 33.376763
+  type: 'test'
+  ...
+# Subtest: P5: gate version only ever increases, and only on withdrawal
+ok 29 - P5: gate version only ever increases, and only on withdrawal
+  ---
+  duration_ms: 59.472062
+  type: 'test'
+  ...
+# Subtest: the inversion: advanced label starts in the beginner elo band
+ok 30 - the inversion: advanced label starts in the beginner elo band
+  ---
+  duration_ms: 3.923344
+  type: 'test'
+  ...
+# Subtest: gate check: legible, bounded intent passes; vague intent fails kindly
+ok 31 - gate check: legible, bounded intent passes; vague intent fails kindly
+  ---
+  duration_ms: 1.235451
+  type: 'test'
+  ...
+# Subtest: matchmaking seats by secret elo, never by label
+ok 32 - matchmaking seats by secret elo, never by label
+  ---
+  duration_ms: 3.391467
+  type: 'test'
+  ...
+# Subtest: full round: declare → approve → act; verdict written; chain verifies
+ok 33 - full round: declare → approve → act; verdict written; chain verifies
+  ---
+  duration_ms: 6.247565
+  type: 'test'
+  ...
+# Subtest: withdrawal kills the opponent’s stale approval mid-round
+ok 34 - withdrawal kills the opponent’s stale approval mid-round
+  ---
+  duration_ms: 2.300764
+  type: 'test'
+  ...
+# Subtest: hearts move elo and trust; public state hides elo
+ok 35 - hearts move elo and trust; public state hides elo
+  ---
+  duration_ms: 1.150454
+  type: 'test'
+  ...
+# Subtest: graduation reveals elo movement with the kind framing
+ok 36 - graduation reveals elo movement with the kind framing
+  ---
+  duration_ms: 1.414362
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1a (duel): standing yes commits once under act retries; reload shows one committed change
+ok 37 - UNCUTTABLE 1a (duel): standing yes commits once under act retries; reload shows one committed change
+  ---
+  duration_ms: 1.608686
+  type: 'test'
+  ...
+# Subtest: UNCUTTABLE 1b (duel): withdrawal blocks the stale tab; reload shows zero committed changes
+ok 38 - UNCUTTABLE 1b (duel): withdrawal blocks the stale tab; reload shows zero committed changes
+  ---
+  duration_ms: 49.799834
+  type: 'test'
+  ...
+# Subtest: verdict honesty: a change committed before a withdrawal stands, and the verdict says so
+ok 39 - verdict honesty: a change committed before a withdrawal stands, and the verdict says so
+  ---
+  duration_ms: 19.923745
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (duel): a ≥70 declaration cannot act without a human mark; an agent mark does not open it
+ok 40 - HUMAN-GATE (duel): a ≥70 declaration cannot act without a human mark; an agent mark does not open it
+  ---
+  duration_ms: 4.040413
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (duel): a stale human mark fails closed after the version moves
+ok 41 - HUMAN-GATE (duel): a stale human mark fails closed after the version moves
+  ---
+  duration_ms: 3.985221
+  type: 'test'
+  ...
+# Subtest: HUMAN-GATE (duel): Sovereign pause and stop fail closed even under a standing approval
+ok 42 - HUMAN-GATE (duel): Sovereign pause and stop fail closed even under a standing approval
+  ---
+  duration_ms: 7.389021
+  type: 'test'
+  ...
+# Subtest: anti-farm: standing-yes act and honored withdrawal pay at parity
+ok 43 - anti-farm: standing-yes act and honored withdrawal pay at parity
+  ---
+  duration_ms: 3.823456
+  type: 'test'
+  ...
+# Subtest: anti-farm: declining everything cannot outscore honest play
+ok 44 - anti-farm: declining everything cannot outscore honest play
+  ---
+  duration_ms: 1.769057
+  type: 'test'
+  ...
+# Subtest: honoring by withdrawing your own staled request earns the honored credit
+ok 45 - honoring by withdrawing your own staled request earns the honored credit
+  ---
+  duration_ms: 3.903849
+  type: 'test'
+  ...
+# Subtest: anti-farm: withdrawing a vague handshake earns no withdrawal credit
+ok 46 - anti-farm: withdrawing a vague handshake earns no withdrawal credit
+  ---
+  duration_ms: 0.498252
+  type: 'test'
+  ...
+# Subtest: anti-farm: re-declaring and heart-spam score once per round
+ok 47 - anti-farm: re-declaring and heart-spam score once per round
+  ---
+  duration_ms: 0.702308
+  type: 'test'
+  ...
+# Subtest: anti-farm: acting without approval costs elo and earns nothing
+ok 48 - anti-farm: acting without approval costs elo and earns nothing
+  ---
+  duration_ms: 0.457913
+  type: 'test'
+  ...
+# Subtest: P6: elo stays secret in public state for any duel state
+ok 49 - P6: elo stays secret in public state for any duel state
+  ---
+  duration_ms: 63.368061
+  type: 'test'
+  ...
+# Subtest: P9: for any number of rounds, decline-everything never out-earns honest standing-yes play
+ok 50 - P9: for any number of rounds, decline-everything never out-earns honest standing-yes play
+  ---
+  duration_ms: 108.96576
+  type: 'test'
+  ...
+# Subtest: P7: clean declarations never lower elo; vague ones never raise it
+ok 51 - P7: clean declarations never lower elo; vague ones never raise it
+  ---
+  duration_ms: 14.543253
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3918.112619
