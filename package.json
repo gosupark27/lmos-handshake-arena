@@ -1,0 +1,15 @@
+{
+  "description": "LMOS Handshake \u2014 a multiplayer game where every action starts with a handshake: declare, gate, secret-elo match, act or withdraw, verdict. Kiroween 2026, Skeleton Crew.",
+  "license": "MIT",
+  "name": "lmos-handshake",
+  "private": true,
+  "scripts": {
+    "dev:council": "node scripts/serve.mjs apps/council-desk 4173",
+    "dev:expense": "node scripts/serve.mjs apps/expense-gate 4174",
+    "test": "npm --prefix packages/gate-core test",
+    "verify": "node scripts/verify-demo.mjs",
+    "dev:arena": "node apps/handshake-arena/server.mjs 4180"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
