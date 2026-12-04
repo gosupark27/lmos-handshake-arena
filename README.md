@@ -30,9 +30,9 @@ An AI council proposes. The human sovereign gate decides. Approvals bind to exac
 
 The demo is open to everyone. No account, no signup, no wall:
 
-**[▶ Play Mark & Seal](https://lmos-handshake-arena.onrender.com)** — solo mode against a simulated council, playable alone in under a minute.
+**▶ Live demo: deploying now.** The public, no-login demo (solo mode against a simulated council) goes live as soon as the deploy finishes. Until then, the [Quickstart](#-quickstart) below runs the full arena locally in about a minute — same game, same gate.
 
-Your first win is your first honored mark. Shorten the road, never shorten the gate.
+Your first win is your first honored mark.
 
 ## ✦ Features
 
@@ -90,7 +90,7 @@ flowchart LR
 | Outcome B | Stale-tab approval refused, zero commits | `npm run verify` |
 | Gate invariants | E0 3/3 · E1 12/12 live, verified-golden | Frozen hashes recorded in the project ledger |
 
-Most READMEs claim. This one receipts.
+Most project pages claim. This one receipts.
 
 ## ⚡ Quickstart
 
@@ -105,15 +105,13 @@ npm start       # arena on http://localhost:4180
 
 No database, no accounts, no keys. Rooms are in-memory by design for the demo: the gate discipline is the product, not the storage.
 
-## 🛰️ SR-72 flex
+## 🛰️ Why an SR-72 on the banner
 
-The banner flies an SR-72: the successor to the Blackbird, the plane that outran every missile by accelerating. That is the design philosophy of this repo. A Blackbird's skin only seals at speed; a gate only proves itself under pressure. Two seats: the human flies, the council reads the instruments. Reconnaissance, not combat: see everything, touch nothing without a mark, come home with the record.
-
-Mach 4.20. Gator don't play no hallucinated shit — Gator needs his context window.
+The SR-72 succeeds the Blackbird, the reconnaissance plane that outran threats by accelerating. Its skin only sealed at speed; a gate only proves itself under pressure. Two seats: the human flies, the council reads the instruments. Reconnaissance, not combat — see everything, touch nothing without a mark, come home with the record. That is the design philosophy of this project, and honestly, of how it was built: fast, receipted, and human-led.
 
 ## 👥 The crew
 
-Built by **JJ (Heui Jong Park)** — the Silicon Gator, sovereign prompt architect — with an AI council in a spar-and-verify workflow: Claude, ChatGPT, Grok, Gemini, and Muse proposed, scored, and challenged; JJ marked every consequential decision. Kiro's spec discipline kept that many cooks honest.
+Built by **JJ (Heui Jong Park)**, an AI systems builder in Phoenix, with an AI council in a spar-and-verify workflow: Claude, ChatGPT, Grok, Gemini, and Muse proposed, scored, and challenged; JJ marked every consequential decision. Kiro's spec discipline kept that many cooks honest.
 
 Orchestration is a relationship, not a remote control. The human brings discernment, lived experience, and wisdom. That judgment holds the frame and sets the floor and the ceiling. Inside that gap, the agent stays free.
 
@@ -175,7 +173,7 @@ Gated your own project? Wear it:
 
 **You held the gate. We kept the ledger.**
 
-*Rise in love. Grind in peace.* 🖤💜💛
+*Rise in love. Grind in peace.*
 
 Built for Kiroween 2026 · Skeleton Crew · MIT License
 
