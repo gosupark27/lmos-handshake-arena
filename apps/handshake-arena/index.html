@@ -130,6 +130,36 @@
 .walk-overlay.hidden,.party-overlay.hidden{display:none !important;}
   .wrapped-kicker { letter-spacing:.22em; text-transform:uppercase; font-size:12px; font-weight:800; color:var(--gold); margin-bottom:8px; }
   .wrapped-next { margin-top:14px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:linear-gradient(135deg, rgba(139,92,246,.16), rgba(212,175,55,.10)); }
+  /* Beginner-first refresh (JJ, 2026-12-06): Simple/Advanced class toggle, tabs, guided first handshake */
+  .class-toggle { display:inline-flex; gap:4px; margin:12px auto 2px; padding:4px; border:1px solid var(--line); border-radius:999px; background:#17122c; }
+  .class-toggle button { border-radius:999px; padding:8px 18px; background:transparent; color:var(--dim); font-weight:700; }
+  .class-toggle button.active { background:var(--gold); color:#241a00; }
+  .class-toggle-note { color:var(--dim); font-size:13px; margin:6px auto 0; max-width:56ch; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+  .tab-btn { border-radius:999px; padding:9px 18px; background:#241d45; border:1px solid var(--line); color:var(--txt); font-weight:700; }
+  .tab-btn.active { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .tab-panel { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  .tab-panel.single { grid-template-columns:1fr; }
+  @media (max-width:900px){ .tab-panel{grid-template-columns:1fr;} }
+  body.ui-simple .tab-panel.hidden { display:none; }
+  body.ui-advanced .tab-panel { display:grid !important; margin-bottom:16px; }
+  body.ui-simple .adv-only { display:none !important; }
+  body.ui-simple .simple-hide { display:none !important; }
+  body.ui-advanced #lobbyGuide { display:none; }
+  body.ui-simple #solo { font-size:17px; padding:14px 22px; border-radius:12px; background:var(--gold); color:#241a00; }
+  .first-run { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+  .first-run .step { flex:1 1 140px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--dim); background:#17122c; }
+  .first-run .step b { display:block; font-size:14px; color:var(--txt); }
+  .first-run .step.on { border-color:var(--gold); color:var(--txt); box-shadow:0 0 0 2px #e8c15a55; }
+  .first-run .step.done { border-color:var(--ok); color:var(--txt); }
+  .seal-moment { text-align:center; padding:18px 14px; margin-bottom:14px; border:1px solid var(--gold); border-radius:14px; background:radial-gradient(520px 200px at 50% 0%, #3a2c12, #1d1708); animation:sealpop .5s ease-out both; }
+  .seal-moment .big { font-size:24px; font-weight:800; color:var(--gold); }
+  @keyframes sealpop { from { transform:scale(.94); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .seal-moment { animation:none; } }
+  .rule-line { border-bottom:1px solid var(--line); padding:8px 2px; font-size:14px; }
+  .rule-line b { color:var(--gold); }
+  .ratio-meter { height:14px; border-radius:999px; background:#241d45; border:1px solid var(--line); overflow:hidden; margin:8px 0 4px; }
+  .ratio-fill { height:100%; background:linear-gradient(90deg,#c8f169,#57c8ff); }
 </style>
 </head>
 <body>
@@ -137,6 +167,11 @@
   <h1>🤝 LMOS <span class="gold">Handshake</span></h1>
   <p class="hook">Fake ID energy. Real receipts. 🐲</p>
   <p class="how3"><b>1.</b> Pick a class. <b>2.</b> Seal handshakes, hold the gate. <b>3.</b> The ledger keeps every receipt. Labels lie — your hand doesn't.</p>
+  <div class="class-toggle" role="group" aria-label="Interface class">
+    <button id="uiSimpleBtn" aria-pressed="true">🐠 Simple</button>
+    <button id="uiAdvancedBtn" aria-pressed="false">🐲 Advanced</button>
+  </div>
+  <p class="class-toggle-note" id="uiClassNote">Simple keeps one clear move on screen. Advanced opens the full operator console. Your pick is remembered.</p>
 </header>
 <main>
   <section id="lobby" class="card" style="max-width:640px;margin:0 auto">
@@ -155,6 +190,7 @@
       </div>
     </div>
     <h2>Enter the arena</h2>
+    <div class="guide" id="lobbyGuide"><b>🐠 New here?</b> Three taps to your first seal: <b>1</b> pick a class card, <b>2</b> type your name, <b>3</b> tap the gold start button. About 90 seconds. Everything else can wait.</div>
     <p class="meta">Window-shop your class. The arena seats you by your handshakes, not your label — yes, "Advanced User" starts in the beginner band. Earn your way out.</p>
     <div class="class-cards" id="classCards" role="radiogroup" aria-label="Choose your class"></div>
     <div class="trust-path" id="trustPath" aria-label="Trust-age path, earned from sealed outcomes"></div>
@@ -278,13 +314,48 @@
   <section id="arena" class="hidden">
     <div class="scenario" id="scenario"></div>
     <div class="banner" id="banner"></div>
-    <div class="grid">
+    <div class="seal-moment hidden" id="sealMoment" role="status"><div class="big">🤝 Sealed!</div><div>You held the gate. We kept the ledger.</div><div class="meta" id="sealMomentCount"></div></div>
+    <nav class="tabs" id="arenaTabs" aria-label="Arena sections">
+      <button class="tab-btn active" data-tab="play">▶ Play</button>
+      <button class="tab-btn" data-tab="receipts">🧾 Receipts</button>
+      <button class="tab-btn" data-tab="rules">📜 Rules</button>
+      <button class="tab-btn" data-tab="ratio">💜 Ratio</button>
+    </nav>
+    <div class="first-run" id="firstRunGuide" aria-label="Your first handshake, step by step">
+      <div class="step" data-step="1"><b>1 · Say it plain</b>Fill the three lines. Start with "I will…"</div>
+      <div class="step" data-step="2"><b>2 · The gate reads it</b>Clean words pass. Vague words get flagged.</div>
+      <div class="step" data-step="3"><b>3 · Grant or withdraw</b>Your yes binds to the exact words. Your no is honored.</div>
+      <div class="step" data-step="4"><b>4 · Act &amp; keep the receipt</b>One act, one seal. The ledger remembers.</div>
+    </div>
+    <div class="tab-panel" id="tabPlay"></div>
+    <div class="tab-panel hidden" id="tabReceipts"></div>
+    <div class="tab-panel single hidden" id="tabRules">
+      <div class="card">
+        <h2>📜 The rules, in plain words</h2>
+        <p class="meta">Shorten the road, never shorten the gate. Your first win is your first honored mark.</p>
+        <div class="rule-line"><b>Say it plain.</b> What you will do, why, and what it touches — before anything happens.</div>
+        <div class="rule-line"><b>The gate re-checks at the act.</b> A yes only counts if it still names the same words, scope, and moment. A stale yes is evidence, never permission.</div>
+        <div class="rule-line"><b>Withdraw anytime before the act.</b> A held no is a sealed receipt, never a loss. Zero commits, zero damage.</div>
+        <div class="rule-line"><b>One act, one seal.</b> Retries replay; they never double-commit. Reload and count: still one.</div>
+        <div class="rule-line"><b>Receipts or it didn't happen.</b> Every seal lands in the audit log with its proof. Missing evidence reads Unverified, never Clean.</div>
+        <div class="rule-line"><b>Trust is earned, never bought.</b> Labels lie. Sealed handshakes don't.</div>
+        <p class="meta">Full canon: SMS Sealing Rules v4 (S1–S13) in the repo at docs/sms-sealing-canon-v4.md. Advanced mode shows the operator console and the full audit chain.</p>
+      </div>
+    </div>
+    <div class="tab-panel single hidden" id="tabRatio">
+      <div class="card">
+        <h2>💜 Ratio — gives more than he takes</h2>
+        <p class="meta">Hearts are compliments with receipts. Give them on player cards in the Play tab; the meter shows who gives more than they take.</p>
+        <div id="ratioBody"><p class="meta">Play a round and trade hearts — your ratio lands here.</p></div>
+      </div>
+    </div>
+    <div class="grid" id="arenaGrid">
       <div>
-        <div class="card">
+        <div class="card" id="playersCard">
           <h2>Players <span class="meta" id="roomMeta"></span></h2>
           <div id="players"></div>
         </div>
-        <div class="card" style="margin-top:16px">
+        <div class="card" id="declareCard" style="margin-top:16px">
           <div id="guide" class="guide"><b>🧭 Walking with you</b><span id="guideText"> First, say it plain: fill the three lines below. Start with "I will…"</span></div>
           <h2>Declare your handshake</h2>
           <label>What will you do?</label>
@@ -299,7 +370,7 @@
         </div>
       </div>
       <div>
-        <div class="card">
+        <div class="card" id="operatorCard">
           <h2>Sovereign Operator console <span class="badge gold">JJ only</span></h2>
           <p class="meta">Pause holds the round; stop ends it. The operator sees secret elo; players never do — until graduation.</p>
           <p class="meta"><b>Sovereign Show judge seat:</b> in show mode a judge sits here and plays the grant/withdraw role on a demo action — grant consent, or withdraw the grant before the act. The player still owns their choice to act. The judge seat is not a super-admin: it cannot act for the player, edit the record, or override a withdrawal.</p>
@@ -312,11 +383,11 @@
           </div>
           <div id="sovereignView" class="meta"></div>
         </div>
-        <div class="card" style="margin-top:16px">
+        <div class="card" id="verdictsCard" style="margin-top:16px">
           <h2>Verdicts — Sable writes, Judge Grok scores</h2>
           <div id="verdicts"><p class="meta">No verdicts yet. Judge a round.</p></div>
         </div>
-        <div class="card" style="margin-top:16px">
+        <div class="card" id="auditCard" style="margin-top:16px">
           <h2>Audit log</h2>
           <div class="audit" id="audit"></div>
           <p class="meta" id="chain"></p>
@@ -1045,6 +1116,105 @@ $('partyLeave').onclick = () => {
   const out = party.requestJoin(code, name);
   if (out.ok) { partyViewer = out.guestId; renderPorch(out.guestId); }
 })();
+
+// --- Beginner-first refresh (JJ, 2026-12-06) ---------------------------
+// UX layer only: no gate, receipt, or verification behavior changes.
+// Simple (default) = one clear verb, tabs, guided first handshake.
+// Advanced = full operator density. The pick is remembered.
+const UI_CLASS_KEY = 'lmos-ui-class';
+function uiClass() {
+  try { return localStorage.getItem(UI_CLASS_KEY) === 'advanced' ? 'advanced' : 'simple'; }
+  catch { return 'simple'; }
+}
+function applyUiClass(mode) {
+  document.body.classList.toggle('ui-simple', mode === 'simple');
+  document.body.classList.toggle('ui-advanced', mode === 'advanced');
+  $('uiSimpleBtn').classList.toggle('active', mode === 'simple');
+  $('uiAdvancedBtn').classList.toggle('active', mode === 'advanced');
+  $('uiSimpleBtn').setAttribute('aria-pressed', mode === 'simple' ? 'true' : 'false');
+  $('uiAdvancedBtn').setAttribute('aria-pressed', mode === 'advanced' ? 'true' : 'false');
+  $('uiClassNote').textContent = mode === 'simple'
+    ? 'Simple: one clear move at a time. Tabs hold the receipts, rules, and ratio.'
+    : 'Advanced: full operator console, verdicts, and audit chain on screen.';
+  try { localStorage.setItem(UI_CLASS_KEY, mode); } catch { /* private mode */ }
+  // Operator extras (pause/stop/judge-seat prose) are Advanced density;
+  // Judge + Next round stay visible in Simple — beginners need them to progress.
+  for (const id of ['pause', 'resume', 'stop']) $(id).classList.add('adv-only');
+  $('sovereignView').classList.add('adv-only');
+  // Lobby density: class cards are the picker in Simple; the raw
+  // selects, trust path, and join-by-code wait behind Advanced.
+  for (const id of ['classPath', 'tier', 'tierBlurb', 'trustPath']) {
+    const el = $(id);
+    el.classList.add('simple-hide');
+    if (el.previousElementSibling?.tagName === 'LABEL') el.previousElementSibling.classList.add('simple-hide');
+  }
+  const tpNote = $('trustPath').nextElementSibling;
+  if (tpNote) tpNote.classList.add('simple-hide');
+  const joinLabel = $('joinCode').closest('.row')?.previousElementSibling;
+  if (joinLabel) joinLabel.classList.add('simple-hide');
+  $('joinCode').closest('.row')?.classList.add('simple-hide');
+  $('solo').textContent = mode === 'simple' ? '▶ Start my first handshake' : 'Play solo vs a council agent';
+}
+$('uiSimpleBtn').onclick = () => applyUiClass('simple');
+$('uiAdvancedBtn').onclick = () => applyUiClass('advanced');
+
+// Tabs: cards move into panels once; Advanced CSS shows every panel.
+(function mountTabs() {
+  $('tabPlay').append($('playersCard'), $('declareCard'), $('operatorCard'));
+  $('tabReceipts').append($('verdictsCard'), $('auditCard'), $('graduation'), $('memories'));
+  $('arenaGrid').style.display = 'none';
+  const panels = { play: $('tabPlay'), receipts: $('tabReceipts'), rules: $('tabRules'), ratio: $('tabRatio') };
+  for (const btn of document.querySelectorAll('.tab-btn')) {
+    btn.onclick = () => {
+      for (const b of document.querySelectorAll('.tab-btn')) b.classList.toggle('active', b === btn);
+      for (const [key, panel] of Object.entries(panels)) panel.classList.toggle('hidden', key !== btn.dataset.tab);
+      if (btn.dataset.tab === 'ratio') renderRatio();
+    };
+  }
+})();
+
+// Ratio board: reads the rendered player cards (hearts received).
+// Giving happens on the cards themselves; this is the meter.
+function renderRatio() {
+  const cards = [...document.querySelectorAll('#players .player')];
+  if (!cards.length) { $('ratioBody').innerHTML = '<p class="meta">Play a round and trade hearts — your ratio lands here.</p>'; return; }
+  $('ratioBody').innerHTML = cards.map((c) => {
+    const name = c.querySelector('b')?.textContent ?? 'Player';
+    const heartsLine = [...c.querySelectorAll('.meta')].map((m) => m.textContent).find((t) => /×\d+/.test(t)) ?? '';
+    const received = [...heartsLine.matchAll(/×(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+    const pct = Math.min(100, received * 20);
+    return `<div class="rule-line"><b>${name}</b> · ${received} heart${received === 1 ? '' : 's'} received<div class="ratio-meter"><div class="ratio-fill" style="width:${pct}%"></div></div><span class="meta">${received > 0 ? 'Compliments land deep. Give one back on their card.' : 'No hearts yet — be the first to give.'}</span></div>`;
+  }).join('');
+}
+
+// Guided first handshake + seal moment, driven by what the arena
+// already renders. Observers only: this layer never writes game state.
+function refreshFirstRun() {
+  const playersText = $('players').textContent;
+  const scenarioText = $('scenario').textContent;
+  const committed = Number(scenarioText.match(/committed changes: (\d+)/)?.[1] ?? 0);
+  let step = 1;
+  if (/pending/.test(playersText)) step = 2;
+  if (/approved/.test(playersText)) step = 3;
+  if (/executed/.test(playersText) || committed > 0) step = 4;
+  for (const el of document.querySelectorAll('#firstRunGuide .step')) {
+    const n = Number(el.dataset.step);
+    el.classList.toggle('on', n === step);
+    el.classList.toggle('done', n < step);
+  }
+  if (committed > refreshFirstRun.lastCommitted) {
+    $('sealMomentCount').textContent = `${committed} committed change${committed === 1 ? '' : 's'} this match · receipt in the Receipts tab`;
+    $('sealMoment').classList.remove('hidden');
+    clearTimeout(refreshFirstRun.timer);
+    refreshFirstRun.timer = setTimeout(() => $('sealMoment').classList.add('hidden'), 5000);
+  }
+  refreshFirstRun.lastCommitted = committed;
+}
+refreshFirstRun.lastCommitted = 0;
+new MutationObserver(refreshFirstRun).observe($('players'), { childList: true, subtree: true });
+new MutationObserver(refreshFirstRun).observe($('scenario'), { childList: true, subtree: true });
+applyUiClass(uiClass());
+refreshFirstRun();
 </script>
 </body>
 </html>
