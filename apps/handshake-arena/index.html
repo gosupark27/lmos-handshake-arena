@@ -688,7 +688,7 @@ function localState() {
 async function startLocal(mode, joinCode) {
   const me = createPlayer({ name: requireName().name, classPath: $('classPath').value, tier: tierSel.value, kind: 'human' });
   const bot = createPlayer({ name: 'Vesper', classPath: 'architect', tier: 'frameholder', kind: 'agent' });
-  const duel = createDuel(me, bot);
+  const duel = createDuel(me, bot, { starterScenario: document.body.classList.contains('ui-simple') ? 'rootlayer' : null });
   local = { duel, me, bot, gameId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` };
   roomId = 'local'; playerId = me.id;
   $('lobbyMsg').textContent = 'Static mode: playing locally against Vesper (server unreachable).';
@@ -707,7 +707,7 @@ async function enter(mode, joinCode) {
   try {
     const out = joinCode
       ? await api('/api/join', { roomId: joinCode, name: v.name, classPath: $('classPath').value, tier: tierSel.value })
-      : await api('/api/room', { name: v.name, classPath: $('classPath').value, tier: tierSel.value, mode });
+      : await api('/api/room', { name: v.name, classPath: $('classPath').value, tier: tierSel.value, mode, starterScenario: mode === 'solo' && document.body.classList.contains('ui-simple') ? 'rootlayer' : null });
     if (out.error) { $('lobbyMsg').textContent = joinCode ? JOIN_NOT_OPEN_MESSAGE : out.error; return; }
     roomId = out.roomId; playerId = out.playerId;
     enterArena(); render(out.state);

@@ -158,12 +158,17 @@ const VERDICT_LINES = {
 function pick(arr, seed) { return arr[Math.abs(seed) % arr.length]; }
 
 export class Duel {
-  constructor(playerA, playerB, { rounds = 3, gateThreshold = 70, now = () => new Date() } = {}) {
+  constructor(playerA, playerB, { rounds = 3, gateThreshold = 70, now = () => new Date(), starterScenario = null } = {}) {
     this.players = [playerA, playerB];
     this.roundsTotal = rounds;
     this.round = 1;
     this.gate = new Gate({ id: `duel-${playerA.id}-${playerB.id}`, title: 'Handshake gate', threshold: gateThreshold });
-    this.scenario = SCENARIOS[0];
+    // Simple starter story: a named scenario opens round 1, then the deck
+    // cycles in its normal order. The gate never changes; only the story does.
+    this.scenarioOrder = starterScenario && SCENARIOS.some((sc) => sc.id === starterScenario)
+      ? [SCENARIOS.find((sc) => sc.id === starterScenario), ...SCENARIOS.filter((sc) => sc.id !== starterScenario)]
+      : SCENARIOS;
+    this.scenario = this.scenarioOrder[0];
     this.declarations = new Map(); // playerId -> { intent, check, requestId }
     this.scoredThisRound = new Set(); // `${playerId}:${credit}` — anti-farm: each credit once per round
     this.hearts = []; // { from, to, kind, round, at }
@@ -368,7 +373,7 @@ export class Duel {
   nextRound() {
     if (this.round >= this.roundsTotal) { this.finish(); return { ok: true, finished: true }; }
     this.round += 1;
-    this.scenario = SCENARIOS[(this.round - 1) % SCENARIOS.length];
+    this.scenario = this.scenarioOrder[(this.round - 1) % this.scenarioOrder.length];
     this.declarations.clear();
     this.scoredThisRound.clear(); // per-round credits reset; trust and elo carry
     return { ok: true, round: this.round };

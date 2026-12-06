@@ -118,7 +118,7 @@ const server = createServer(async (req, res) => {
             const botDef = BOTS[Math.floor(Math.random() * BOTS.length)];
             const bot = createPlayer({ ...botDef, kind: 'agent' });
             r.bot = botDef;
-            r.duel = createDuel(player, bot);
+            r.duel = createDuel(player, bot, { starterScenario: b.starterScenario ?? null });
           }
           rooms.set(id, r);
           return json(res, 200, { roomId: id, playerId: player.id, state: stateFor(r, player.id) });
