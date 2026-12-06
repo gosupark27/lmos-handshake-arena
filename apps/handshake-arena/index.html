@@ -1150,37 +1150,48 @@ function applyUiClass(mode) {
   }
   const tpNote = $('trustPath').nextElementSibling;
   if (tpNote) tpNote.classList.add('simple-hide');
-  const joinLabel = $('joinCode').closest('.row')?.previousElementSibling;
+  const joinLabel = $('joinCode').closest?.('.row')?.previousElementSibling;
   if (joinLabel) joinLabel.classList.add('simple-hide');
-  $('joinCode').closest('.row')?.classList.add('simple-hide');
+  $('joinCode').closest?.('.row')?.classList.add('simple-hide');
   $('solo').textContent = mode === 'simple' ? '▶ Start my first handshake' : 'Play solo vs a council agent';
+  // Panel consistency across class flips: Advanced shows every panel;
+  // Simple returns to the tab the player was on.
+  if (typeof tabPanels === 'function') {
+    if (mode === 'advanced') for (const panel of Object.values(tabPanels())) panel.classList.remove('hidden');
+    else showTab(currentTab);
+  }
 }
 $('uiSimpleBtn').onclick = () => applyUiClass('simple');
 $('uiAdvancedBtn').onclick = () => applyUiClass('advanced');
 
+// Safe DOM query: the refresh layer must never break the game where a
+// host (test stub, old browser) lacks an API. Missing API = no-op.
+const qsa = (sel, root) => { try { return [...(root || document).querySelectorAll(sel)]; } catch { return []; } };
+let currentTab = 'play';
+const tabPanels = () => ({ play: $('tabPlay'), receipts: $('tabReceipts'), rules: $('tabRules'), ratio: $('tabRatio') });
+function showTab(key) {
+  currentTab = key;
+  for (const b of qsa('.tab-btn')) b.classList.toggle('active', b.dataset.tab === key);
+  for (const [k, panel] of Object.entries(tabPanels())) panel.classList.toggle('hidden', k !== key);
+  if (key === 'ratio') renderRatio();
+}
+
 // Tabs: cards move into panels once; Advanced CSS shows every panel.
 (function mountTabs() {
-  $('tabPlay').append($('playersCard'), $('declareCard'), $('operatorCard'));
-  $('tabReceipts').append($('verdictsCard'), $('auditCard'), $('graduation'), $('memories'));
+  for (const id of ['playersCard', 'declareCard', 'operatorCard']) $('tabPlay').appendChild($(id));
+  for (const id of ['verdictsCard', 'auditCard', 'graduation', 'memories']) $('tabReceipts').appendChild($(id));
   $('arenaGrid').style.display = 'none';
-  const panels = { play: $('tabPlay'), receipts: $('tabReceipts'), rules: $('tabRules'), ratio: $('tabRatio') };
-  for (const btn of document.querySelectorAll('.tab-btn')) {
-    btn.onclick = () => {
-      for (const b of document.querySelectorAll('.tab-btn')) b.classList.toggle('active', b === btn);
-      for (const [key, panel] of Object.entries(panels)) panel.classList.toggle('hidden', key !== btn.dataset.tab);
-      if (btn.dataset.tab === 'ratio') renderRatio();
-    };
-  }
+  for (const btn of qsa('.tab-btn')) btn.onclick = () => showTab(btn.dataset.tab);
 })();
 
 // Ratio board: reads the rendered player cards (hearts received).
 // Giving happens on the cards themselves; this is the meter.
 function renderRatio() {
-  const cards = [...document.querySelectorAll('#players .player')];
+  const cards = qsa('#players .player');
   if (!cards.length) { $('ratioBody').innerHTML = '<p class="meta">Play a round and trade hearts — your ratio lands here.</p>'; return; }
   $('ratioBody').innerHTML = cards.map((c) => {
     const name = c.querySelector('b')?.textContent ?? 'Player';
-    const heartsLine = [...c.querySelectorAll('.meta')].map((m) => m.textContent).find((t) => /×\d+/.test(t)) ?? '';
+    const heartsLine = qsa('.meta', c).map((m) => m.textContent).find((t) => /×\d+/.test(t)) ?? '';
     const received = [...heartsLine.matchAll(/×(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
     const pct = Math.min(100, received * 20);
     return `<div class="rule-line"><b>${name}</b> · ${received} heart${received === 1 ? '' : 's'} received<div class="ratio-meter"><div class="ratio-fill" style="width:${pct}%"></div></div><span class="meta">${received > 0 ? 'Compliments land deep. Give one back on their card.' : 'No hearts yet — be the first to give.'}</span></div>`;
@@ -1197,11 +1208,12 @@ function refreshFirstRun() {
   if (/pending/.test(playersText)) step = 2;
   if (/approved/.test(playersText)) step = 3;
   if (/executed/.test(playersText) || committed > 0) step = 4;
-  for (const el of document.querySelectorAll('#firstRunGuide .step')) {
+  for (const el of qsa('#firstRunGuide .step')) {
     const n = Number(el.dataset.step);
     el.classList.toggle('on', n === step);
     el.classList.toggle('done', n < step);
   }
+  if (!refreshFirstRun.primed) { refreshFirstRun.primed = true; refreshFirstRun.lastCommitted = committed; return; }
   if (committed > refreshFirstRun.lastCommitted) {
     $('sealMomentCount').textContent = `${committed} committed change${committed === 1 ? '' : 's'} this match · receipt in the Receipts tab`;
     $('sealMoment').classList.remove('hidden');
@@ -1211,8 +1223,10 @@ function refreshFirstRun() {
   refreshFirstRun.lastCommitted = committed;
 }
 refreshFirstRun.lastCommitted = 0;
-new MutationObserver(refreshFirstRun).observe($('players'), { childList: true, subtree: true });
-new MutationObserver(refreshFirstRun).observe($('scenario'), { childList: true, subtree: true });
+if (typeof MutationObserver === 'function') {
+  new MutationObserver(refreshFirstRun).observe($('players'), { childList: true, subtree: true });
+  new MutationObserver(refreshFirstRun).observe($('scenario'), { childList: true, subtree: true });
+}
 applyUiClass(uiClass());
 refreshFirstRun();
 </script>
