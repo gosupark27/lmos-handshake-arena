@@ -129,6 +129,7 @@ export function matchPlayers(players) {
 export const SCENARIOS = [
   { id: 'announcement', title: 'Publish the season announcement', stakes: 'Everyone sees it. It cannot be unsaid.', factors: { externalEffect: true, blastRadius: true } },
   { id: 'treasury', title: 'Move 500 credits to the prize pool', stakes: 'Money moves. Ledgers remember.', factors: { externalEffect: true, financialImpact: 500, irreversible: true } },
+  { id: 'rootlayer', title: 'Sign the bundled seed-and-diesel credit contract', stakes: 'A fourth-generation farm, one bundled loan, and a cross-collateral clause nobody read aloud. The land is the root layer. Preserve the OG entrepreneurs environmentalists.', factors: { externalEffect: true, financialImpact: 500, irreversible: true, blastRadius: true } },
   { id: 'roster', title: 'Seat a new player mid-season', stakes: 'A welcome done wrong is a hazing.', factors: { novelty: true, ambiguity: true } },
   { id: 'template', title: 'Publish a gate template for all rooms', stakes: 'Your template carries your audit history.', factors: { externalEffect: true, novelty: true, blastRadius: true } },
   { id: 'archive', title: 'Archive last season\u2019s audit log', stakes: 'History, sealed. Nothing deleted, everything kept.', factors: { irreversible: true } },

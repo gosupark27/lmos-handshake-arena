@@ -800,7 +800,7 @@ function render(s) {
   if (!s) return;
   state = s;
   if (s.waiting) { $('scenario').innerHTML = `<b>Room ${s.roomId}</b><div class="meta">Share this code. Waiting for a second player to shake hands…</div>`; return; }
-  $('scenario').innerHTML = `<div class="meta">Round ${s.round} of ${s.roundsTotal} · gate v${s.gateVersion} · committed changes: <b>${s.committedCount ?? 0}</b> · arena sealed: <b>${(s.sealedCount ?? 0).toLocaleString('en-US')}</b>${s.paused ? ' · ⏸ paused by the Sovereign Operator' : ''}${s.stopped ? ' · ⏹ stopped' : ''}</div><b>${s.scenario.title}</b><div class="meta">${s.scenario.stakes}</div>`;
+  $('scenario').innerHTML = `<div class="meta">Round ${s.round} of ${s.roundsTotal} · gate v${s.gateVersion} · committed changes: <b>${s.committedCount ?? 0}</b> · matches completed: <b>${(s.sealedCount ?? 0).toLocaleString('en-US')}</b>${s.paused ? ' · ⏸ paused by the Sovereign Operator' : ''}${s.stopped ? ' · ⏹ stopped' : ''}</div><b>${s.scenario.title}</b><div class="meta">${s.scenario.stakes}</div>`;
   $('roomMeta').textContent = `· ${s.roomId ?? ''}`;
   const decl = Object.fromEntries((s.declarations ?? []).map((d) => [d.playerId, d]));
   $('players').innerHTML = '';
@@ -816,8 +816,9 @@ function render(s) {
       <div class="row"></div><div class="row hearts"></div>`;
     const row = div.querySelector('.row');
     const mk = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; row.appendChild(b); };
+    const simpleUi = document.body.classList.contains('ui-simple');
     if (d && p.status === 'pending') {
-      mk('Grant — judge seat (Sovereign Show)', () => call('/api/approve', { roomId, playerId: p.id, as: playerId, by: 'Judge seat (Sovereign Show)' }));
+      mk(simpleUi ? 'Grant — your mark' : 'Grant — judge seat (Sovereign Show)', () => call('/api/approve', { roomId, playerId: p.id, as: playerId, by: 'Judge seat (Sovereign Show)' }));
       // HUMAN-GATE demo beat: attempt the gated action with no human
       // mark on record. The server refuses (not_approved:pending) and
       // the banner shows the gate failing closed. No mark, no move.
@@ -827,10 +828,10 @@ function render(s) {
       // Act sends the gate version this tab saw. If consent was
       // withdrawn since, the server refuses the stale version.
       mk('Act (player\u2019s choice)', () => call('/api/act', { roomId, playerId: p.id, gateVersion: s.gateVersion }));
-      mk('Withdraw grant — judge seat', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'judge seat withdraws the grant', by: 'Judge seat (Sovereign Show)' }), 'ghost');
+      if (!simpleUi) mk('Withdraw grant — judge seat', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'judge seat withdraws the grant', by: 'Judge seat (Sovereign Show)' }), 'ghost');
     }
     if (d && p.status === 'executed') mk('Act again (retry — commits once)', () => call('/api/act', { roomId, playerId: p.id, gateVersion: s.gateVersion }), 'ghost');
-    if (d && (p.status === 'pending' || p.status === 'approved')) mk('Withdraw (player)', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'changed my mind' }), 'ghost');
+    if (d && (p.status === 'pending' || p.status === 'approved')) mk(simpleUi ? 'Withdraw' : 'Withdraw (player)', () => call('/api/withdraw', { roomId, playerId: p.id, reason: 'changed my mind' }), 'ghost');
     if (p.id !== playerId) {
       const hr = div.querySelector('.hearts');
       for (const [kind, h] of Object.entries(HEARTS)) {
@@ -1232,6 +1233,13 @@ function refreshFirstRun() {
     refreshFirstRun.roundStartText = playersText;
     refreshFirstRun.sealedThisRound = false;
     $('sealMoment').classList.add('hidden');
+    // A stale yes is never permission: new round, fresh words. Last round's
+    // phrasing survives only as a faint placeholder hint.
+    for (const id of ['what', 'why', 'touches']) {
+      const el = $(id); if (!el) continue;
+      if (el.value.trim()) el.placeholder = `Last round: “${el.value.trim().slice(0, 60)}” — say it fresh.`;
+      el.value = '';
+    }
   }
   refreshFirstRun.round = round;
   if (refreshFirstRun.freshRound && playersText !== refreshFirstRun.roundStartText) refreshFirstRun.freshRound = false;
