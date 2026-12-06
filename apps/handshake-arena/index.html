@@ -56,6 +56,9 @@
   .memory-stamp { color:#f0a08a; font-weight:700; font-size:15px; }
   .memory-title { font-size:17px; font-weight:700; margin:2px 0 4px; }
   /* Handshake Party (frozen base case, JJ 2026-12-02) */
+  #lobby { display:flex; flex-direction:column; }
+  body.ui-simple .party-card { order:9; margin-top:16px; opacity:.92; }
+  body.ui-simple #solo { background:linear-gradient(180deg,#ffd34d,#f5b301); color:#241a00; font-weight:800; border-color:#f5b301; }
   .party-card { text-align:center; padding:26px 18px 22px; margin-bottom:16px; border-radius:16px; border:1px solid #4a3d7a; background:radial-gradient(520px 200px at 50% -20%, #3d2f6e, #17122c 70%); position:relative; overflow:hidden; }
   .party-card::before { content:""; position:absolute; inset:auto -20% -55% -20%; height:70%; background:conic-gradient(from 200deg, #7CFF6B33, #57c8ff33, #ff5ea833, #7CFF6B33); filter:blur(24px); pointer-events:none; }
   .party-card h2 { font-size:26px; margin:0 0 4px; color:#c8f169; letter-spacing:.3px; position:relative; }
@@ -326,9 +329,10 @@
       <div class="step" data-step="2"><b>2 · The gate reads it</b>Clean words pass. Vague words get flagged.</div>
       <div class="step" data-step="3"><b>3 · Grant or withdraw</b>Your yes binds to the exact words. Your no is honored.</div>
       <div class="step" data-step="4"><b>4 · Act &amp; keep the receipt</b>One act, one seal. The ledger remembers.</div>
+      <div class="meta" id="guideStatus" aria-live="polite"></div>
     </div>
     <div class="tab-panel" id="tabPlay"></div>
-    <div class="tab-panel hidden" id="tabReceipts"></div>
+    <div class="tab-panel hidden" id="tabReceipts"><div class="card" id="receiptCard"><h2>🧾 Your receipts, in plain words</h2><div id="receiptBody"><p class="meta">Nothing sealed yet. Your first honored mark lands here.</p></div></div></div>
     <div class="tab-panel single hidden" id="tabRules">
       <div class="card">
         <h2>📜 The rules, in plain words</h2>
@@ -339,7 +343,7 @@
         <div class="rule-line"><b>One act, one seal.</b> Retries replay; they never double-commit. Reload and count: still one.</div>
         <div class="rule-line"><b>Receipts or it didn't happen.</b> Every seal lands in the audit log with its proof. Missing evidence reads Unverified, never Clean.</div>
         <div class="rule-line"><b>Trust is earned, never bought.</b> Labels lie. Sealed handshakes don't.</div>
-        <p class="meta">Full canon: SMS Sealing Rules v4 (S1–S13) in the repo at docs/sms-sealing-canon-v4.md. Advanced mode shows the operator console and the full audit chain.</p>
+        <p class="meta">These six lines are the player version of SMS Sealing Rules v4 (S1–S13). Advanced mode shows the operator console and the full audit chain.</p>
       </div>
     </div>
     <div class="tab-panel single hidden" id="tabRatio">
@@ -1141,6 +1145,13 @@ function applyUiClass(mode) {
   // Judge + Next round stay visible in Simple — beginners need them to progress.
   for (const id of ['pause', 'resume', 'stop']) $(id).classList.add('adv-only');
   $('sovereignView').classList.add('adv-only');
+  // The JJ-only operator console is Advanced furniture. In Simple it hides,
+  // and Next round moves beside the guide so beginners can always progress.
+  const opCard = $('operatorCard'); const nextBtn = $('next');
+  if (opCard && nextBtn) {
+    if (mode === 'simple') { opCard.classList.add('adv-only'); $('firstRunGuide').appendChild(nextBtn); }
+    else { opCard.classList.remove('adv-only'); opCard.appendChild(nextBtn); }
+  }
   // Lobby density: class cards are the picker in Simple; the raw
   // selects, trust path, and join-by-code wait behind Advanced.
   for (const id of ['classPath', 'tier', 'tierBlurb', 'trustPath']) {
@@ -1174,6 +1185,7 @@ function showTab(key) {
   for (const b of qsa('.tab-btn')) b.classList.toggle('active', b.dataset.tab === key);
   for (const [k, panel] of Object.entries(tabPanels())) panel.classList.toggle('hidden', k !== key);
   if (key === 'ratio') renderRatio();
+  if (key === 'receipts') renderReceipts();
 }
 
 // Tabs: cards move into panels once; Advanced CSS shows every panel.
@@ -1200,21 +1212,51 @@ function renderRatio() {
 
 // Guided first handshake + seal moment, driven by what the arena
 // already renders. Observers only: this layer never writes game state.
+function renderReceipts() {
+  const auditText = $('audit')?.textContent ?? '';
+  const lines = [];
+  for (const m of auditText.matchAll(/request\.executed\s+(req-\d+)/g)) lines.push(`🤝 <b>Sealed:</b> ${m[1]} executed exactly once. The gate held, the ledger kept it.`);
+  for (const m of auditText.matchAll(/request\.withdrawn\s+(req-\d+)/g)) lines.push(`🛑 <b>Withdrawn:</b> ${m[1]} stopped before the act. Zero committed, zero damage.`);
+  for (const m of auditText.matchAll(/request\.refused\s+(req-\d+)/g)) lines.push(`⛔ <b>Refused:</b> ${m[1]} did not pass the gate. The refusal is on record.`);
+  if (/hash chain verified/.test(auditText) && lines.length) lines.push('🔗 Audit hash chain verified — every receipt below checks out.');
+  $('receiptBody').innerHTML = lines.length ? lines.map((l) => `<p>${l}</p>`).join('') : '<p class="meta">Nothing sealed yet. Your first honored mark lands here.</p>';
+}
 function refreshFirstRun() {
   const playersText = $('players').textContent;
   const scenarioText = $('scenario').textContent;
   const committed = Number(scenarioText.match(/committed changes: (\d+)/)?.[1] ?? 0);
+  const round = Number(scenarioText.match(/Round (\d+) of/)?.[1] ?? 1);
+  // New round: the guide resets. Stale greens and banners never carry over.
+  if (refreshFirstRun.round !== undefined && round !== refreshFirstRun.round) {
+    refreshFirstRun.freshRound = true;
+    refreshFirstRun.roundStartText = playersText;
+    refreshFirstRun.sealedThisRound = false;
+    $('sealMoment').classList.add('hidden');
+  }
+  refreshFirstRun.round = round;
+  if (refreshFirstRun.freshRound && playersText !== refreshFirstRun.roundStartText) refreshFirstRun.freshRound = false;
   let step = 1;
-  if (/pending/.test(playersText)) step = 2;
-  if (/approved/.test(playersText)) step = 3;
-  if (/executed/.test(playersText) || committed > 0) step = 4;
+  if (!refreshFirstRun.freshRound) {
+    if (/pending/.test(playersText)) step = 2;
+    if (/approved/.test(playersText)) step = 3;
+    if (/executed/.test(playersText) || refreshFirstRun.sealedThisRound) step = 4;
+  }
   for (const el of qsa('#firstRunGuide .step')) {
     const n = Number(el.dataset.step);
-    el.classList.toggle('on', n === step);
-    el.classList.toggle('done', n < step);
+    el.classList.toggle('on', n === step && !(step === 4 && refreshFirstRun.sealedThisRound));
+    el.classList.toggle('done', n < step || (n === 4 && refreshFirstRun.sealedThisRound));
+  }
+  const status = $('guideStatus');
+  if (status) {
+    status.textContent = /withdrawn/.test(playersText)
+      ? 'You withdrew. Zero committed, zero damage — the gate held. Judge the round, then Next round when ready.'
+      : refreshFirstRun.sealedThisRound
+        ? 'Sealed ✓ — your receipt is in the Receipts tab. Judge the round, then Next round.'
+        : '';
   }
   if (!refreshFirstRun.primed) { refreshFirstRun.primed = true; refreshFirstRun.lastCommitted = committed; return; }
   if (committed > refreshFirstRun.lastCommitted) {
+    refreshFirstRun.sealedThisRound = true;
     $('sealMomentCount').textContent = `${committed} committed change${committed === 1 ? '' : 's'} this match · receipt in the Receipts tab`;
     $('sealMoment').classList.remove('hidden');
     clearTimeout(refreshFirstRun.timer);
@@ -1226,6 +1268,7 @@ refreshFirstRun.lastCommitted = 0;
 if (typeof MutationObserver === 'function') {
   new MutationObserver(refreshFirstRun).observe($('players'), { childList: true, subtree: true });
   new MutationObserver(refreshFirstRun).observe($('scenario'), { childList: true, subtree: true });
+  const auditEl = $('audit'); if (auditEl) new MutationObserver(renderReceipts).observe(auditEl, { childList: true, subtree: true });
 }
 applyUiClass(uiClass());
 refreshFirstRun();
